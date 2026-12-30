@@ -1,0 +1,50 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj
+4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+5 0 obj << /Length 1432 >> stream
+BT
+/F1 11 Tf
+50 750 Td
+15 TL
+/F1 16 Tf (ALEX RIVERA) Tj /F1 11 Tf
+T* (Senior Frontend Engineer | Remote \(Austin, TX\)) Tj
+T* (Email: alex.rivera@example.com | Phone: +1 \(555\) 010-2048) Tj
+T* () Tj
+T* (SUMMARY) Tj
+T* (Frontend engineer with 5.5 years of experience building accessible React and) Tj
+T* (TypeScript web applications with Tailwind CSS and modern state management.) Tj
+T* () Tj
+T* (TECHNICAL SKILLS) Tj
+T* (React, TypeScript, JavaScript, Tailwind CSS, HTML5, CSS3, React Query,) Tj
+T* (REST APIs, Git, Playwright, Vitest, Vite, Accessibility \(WCAG AA\)) Tj
+T* () Tj
+T* (EXPERIENCE) Tj
+T* (Frontend Engineer - Northstar Cloud Apps \(2022 - Present\)) Tj
+T* (- Led migration of customer portal from JavaScript to React and TypeScript.) Tj
+T* (- Built a shared component library using Tailwind CSS and Radix UI primitives.) Tj
+T* (- Reduced bundle size by 34% and improved Core Web Vitals across 12 views.) Tj
+T* (- Wrote automated unit and integration tests with Vitest and Playwright.) Tj
+T* () Tj
+T* (Junior UI Developer - Harbor Digital Studio \(2020 - 2022\)) Tj
+T* (- Developed responsive marketing and dashboard interfaces with React and CSS.) Tj
+T* (- Collaborated with product designers to implement accessible design tokens.) Tj
+T* (- Integrated REST API endpoints for real-time analytics reporting.) Tj
+T* () Tj
+T* (EDUCATION) Tj
+T* (B.S. in Computer Science - Example State University \(2016 - 2020\)) Tj
+ET
+endstream endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer << /Size 6 /Root 1 0 R >>
+startxref
+1795
+%%EOF
