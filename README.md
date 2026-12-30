@@ -118,6 +118,7 @@ supabase functions deploy screen-resume
 - **Build verification:** `npm run build` (`tsc -b && vite build`) passes cleanly in **1.83s** with **0 errors and 0 warnings**.
 - **Live E2E backend verification:** Tested against live Supabase (`yvwewcvinbqdevixyhzk`): anonymous RLS blocking, public signup + profile trigger, job/skills creation, private Storage upload + signed URL (`HTTP 200`), live `screen-resume` Edge Function (`unpdf` + OpenRouter `openai/gpt-4o-mini`), verbatim quote extraction, deterministic scoring (`87.5%` → `93.8%` on manual override), profile verification, status changes, HR notes, and audit events.
 - **Secret audit:** Verified zero backend keys (`OPENROUTER_API_KEY`, service role keys) exist in `src/`, `dist/`, or docs.
+- **Security hardening:** `vercel.json` sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and `X-XSS-Protection`; `screen-resume` Edge Function restricts CORS strictly to `https://ergode-hr-system.vercel.app` and local dev (`http://localhost:5173`).
 
 ---
 
@@ -128,7 +129,7 @@ supabase functions deploy screen-resume
 - [x] Synthetic data only (`sample-data/resumes/alex-rivera-frontend.pdf`)
 - [x] Zero private secrets in frontend code or repository
 - [x] Production TypeScript & Vite build verified (`0` errors)
-- [ ] Live Vercel URL: _`<add deployed Vercel URL>`_
+- [x] Live Vercel URL: https://ergode-hr-system.vercel.app
 - [ ] Git repository URL: _`<add GitHub repository URL>`_
 - [ ] Screenshots / screen-recording: _`<add link or screenshots>`_
 

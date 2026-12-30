@@ -30,7 +30,7 @@ Deno.serve(async (req: Request) => {
   if (preflight) return preflight;
 
   if (req.method !== 'POST') {
-    return jsonResponse({ data: null, error: 'Method not allowed' }, 405);
+    return jsonResponse({ data: null, error: 'Method not allowed' }, 405, req);
   }
 
   let applicationId: string | null = null;
@@ -246,15 +246,19 @@ Deno.serve(async (req: Request) => {
       },
     });
 
-    return jsonResponse({
-      data: {
-        application_id: applicationId,
-        processing_status: 'completed',
-        match_percentage: matchPercentage,
-        model: aiResult.model,
+    return jsonResponse(
+      {
+        data: {
+          application_id: applicationId,
+          processing_status: 'completed',
+          match_percentage: matchPercentage,
+          model: aiResult.model,
+        },
+        error: null,
       },
-      error: null,
-    });
+      200,
+      req,
+    );
   } catch (err) {
     const status = err instanceof ResponseError ? err.status : 500;
     const message =
@@ -276,6 +280,6 @@ Deno.serve(async (req: Request) => {
         .eq('id', applicationId);
     }
 
-    return jsonResponse({ data: null, error: message }, status);
+    return jsonResponse({ data: null, error: message }, status, req);
   }
 });
