@@ -24,6 +24,11 @@ import {
   patchApplicationHandler,
   patchSkillMatchHandler,
 } from './handlers/applications.ts';
+import {
+  deleteInterviewQuestionHandler,
+  generateInterviewQuestionsHandler,
+  listInterviewQuestionsHandler,
+} from './handlers/interviews.ts';
 
 const MAX_BODY_BYTES = 64 * 1024; // 64 KB cap for JSON API mutations
 
@@ -157,6 +162,15 @@ Deno.serve(async (req: Request) => {
     const auditMatch = route.match(/^\/v1\/applications\/([^/]+)\/audit-events$/);
     if (auditMatch && method === 'GET') {
       return await listAuditEventsHandler(baseCtx, auditMatch[1]);
+    }
+    const iqMatch = route.match(/^\/v1\/applications\/([^/]+)\/interview-questions$/);
+    if (iqMatch) {
+      if (method === 'GET') return await listInterviewQuestionsHandler(baseCtx, iqMatch[1]);
+      if (method === 'POST') return await generateInterviewQuestionsHandler(baseCtx, iqMatch[1]);
+    }
+    const iqDelMatch = route.match(/^\/v1\/applications\/([^/]+)\/interview-questions\/([^/]+)$/);
+    if (iqDelMatch && method === 'DELETE') {
+      return await deleteInterviewQuestionHandler(baseCtx, iqDelMatch[1], iqDelMatch[2]);
     }
 
     return apiError({

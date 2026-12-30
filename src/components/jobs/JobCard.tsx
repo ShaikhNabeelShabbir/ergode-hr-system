@@ -25,7 +25,7 @@ export function JobCard({ job }: { job: JobWithMeta }) {
   return (
     <Link to={`/jobs/${job.id}`} className="group block focus-visible:outline-none">
       <Card className="h-full transition-all duration-150 hover:border-border-strong hover:shadow-card-hover group-focus-visible:ring-2 group-focus-visible:ring-ring/40">
-        <CardContent className="flex h-full flex-col gap-4 p-5">
+        <CardContent className="flex h-full flex-col gap-4 p-5 pt-5 sm:p-5 sm:pt-5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 space-y-1">
               <h3 className="truncate text-[15px] font-semibold tracking-[-0.01em] text-foreground group-hover:text-primary transition-colors">

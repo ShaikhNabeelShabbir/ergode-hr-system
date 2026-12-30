@@ -1,3 +1,8 @@
+// ---------------------------------------------------------------------------
+// API Request Handlers: Job Openings (`/api/v1/jobs`)
+// Enforces Zod validation, allowlisted sorting, DB-level pagination,
+// idempotent job creation (`Idempotency-Key`), and deterministic 204 deletes.
+// ---------------------------------------------------------------------------
 import type { SupabaseClient, User } from 'https://esm.sh/@supabase/supabase-js@2.49.4';
 import { apiError, apiSuccess } from '../../_shared/response.ts';
 import {

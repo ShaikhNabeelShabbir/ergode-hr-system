@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
+import { calculateMatchPercentage } from '@/lib/scoring';
 import type { JobFormInput, JobWithMeta } from '@/types/domain';
-import type { Job, JobSkill, JobStatus } from '@/types/database';
+import type { Job, JobSkill, JobStatus, SkillMatchStatus, SkillPriority } from '@/types/database';
 
 function normalizeSkill(name: string): string {
   return name.trim().toLowerCase();
@@ -198,6 +199,50 @@ export async function updateJobStatus(jobId: string, status: JobStatus): Promise
     .update({ status })
     .eq('id', jobId);
   if (error) throw new Error(error.message);
+}
+
+/**
+ * Updates required/preferred skill-match weights and deterministically
+ * recalculates `match_percentage` for every applicant on this job.
+ */
+export async function updateJobWeights(
+  jobId: string,
+  requiredWeight: number,
+  preferredWeight: number,
+): Promise<number> {
+  const { error: jobErr } = await supabase
+    .from('jobs')
+    .update({ required_weight: requiredWeight, preferred_weight: preferredWeight })
+    .eq('id', jobId);
+  if (jobErr) throw new Error(jobErr.message);
+
+  const { data: apps, error: appsErr } = await supabase
+    .from('applications')
+    .select('id, skill_matches (status, job_skills (priority, weight))')
+    .eq('job_id', jobId);
+  if (appsErr) throw new Error(appsErr.message);
+
+  let updatedCount = 0;
+  for (const app of apps ?? []) {
+    const matches = Array.isArray(app.skill_matches) ? app.skill_matches : [];
+    if (matches.length === 0) continue;
+    const scoreRows = matches.map((m) => {
+      const js = Array.isArray(m.job_skills) ? m.job_skills[0] : m.job_skills;
+      return {
+        priority: (js?.priority ?? 'required') as SkillPriority,
+        weight: Number(js?.weight ?? 1),
+        status: m.status as SkillMatchStatus,
+      };
+    });
+    const newPct = calculateMatchPercentage(scoreRows, requiredWeight, preferredWeight);
+    const { error } = await supabase
+      .from('applications')
+      .update({ match_percentage: newPct })
+      .eq('id', app.id);
+    if (!error) updatedCount += 1;
+  }
+
+  return updatedCount;
 }
 
 export async function deleteJob(jobId: string): Promise<void> {

@@ -18,6 +18,8 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { ProfileSummaryCard } from '@/components/review/ProfileSummaryCard';
 import { SkillMatchList } from '@/components/review/SkillMatchList';
 import { EvaluationSummary } from '@/components/review/EvaluationSummary';
+import { DuplicateAlert } from '@/components/review/DuplicateAlert';
+import { InterviewQuestions } from '@/components/review/InterviewQuestions';
 import { PdfPreviewPane } from '@/components/review/PdfPreviewPane';
 import { HrNotesCard, StatusControl } from '@/components/review/StatusControl';
 import { AuditHistory } from '@/components/review/AuditHistory';
@@ -216,6 +218,11 @@ export function CandidateDetailPage() {
         >
           <AiNoticeBanner compact />
 
+          <DuplicateAlert
+            duplicateOfApplicationId={app.duplicate_of_application_id}
+            reason={app.duplicate_reason}
+          />
+
           {app.prompt_injection_flagged && (
             <div className="flex items-start gap-2.5 rounded-2xl border border-status-partial-border bg-status-partial-bg px-3.5 py-2.5 text-xs leading-5 text-status-partial-fg">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
@@ -246,11 +253,12 @@ export function CandidateDetailPage() {
           )}
 
           <Tabs defaultValue="overview" className="w-full">
-            <TabsList className="grid w-full grid-cols-3 sm:inline-flex sm:w-auto">
+            <TabsList className="grid w-full grid-cols-2 h-auto sm:inline-flex sm:h-10 sm:w-auto">
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="skills">
                 Skills ({app.skill_matches.length})
               </TabsTrigger>
+              <TabsTrigger value="questions">Interview Qs</TabsTrigger>
               <TabsTrigger value="notes">Notes & Log</TabsTrigger>
             </TabsList>
 
@@ -270,6 +278,10 @@ export function CandidateDetailPage() {
                 requiredWeightPct={app.jobs.required_weight}
                 preferredWeightPct={app.jobs.preferred_weight}
               />
+            </TabsContent>
+
+            <TabsContent value="questions">
+              <InterviewQuestions applicationId={app.id} />
             </TabsContent>
 
             <TabsContent value="notes" className="space-y-4">

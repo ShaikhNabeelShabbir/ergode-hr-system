@@ -24,6 +24,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { CandidateTableSkeleton, JobDetailSkeleton } from '@/components/shared/PageSkeletons';
 import { JobFormDialog } from '@/components/jobs/JobFormDialog';
+import { SkillWeightEditor } from '@/components/jobs/SkillWeightEditor';
 import { ResumeUploadDialog } from '@/components/candidates/ResumeUploadDialog';
 import { CandidateTable } from '@/components/candidates/CandidateTable';
 
@@ -177,6 +178,12 @@ export function JobDetailPage() {
               </div>
             </div>
           </div>
+          <SkillWeightEditor
+            jobId={job.id}
+            requiredWeight={job.required_weight}
+            preferredWeight={job.preferred_weight}
+            hasPreferredSkills={preferredSkills.length > 0}
+          />
         </CardContent>
       </Card>
 

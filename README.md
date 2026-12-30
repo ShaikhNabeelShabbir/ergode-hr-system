@@ -17,6 +17,12 @@ A human-in-the-loop recruitment workspace that helps HR teams manage job opening
 7. **Search & Filtering:** URL-synced search and filters by job opening, extracted/required skill, and application status.
 8. **Evidence-Backed Evaluation Summary:** Readable, neutral candidate summary paired with exact supporting quotes from the resume PDF.
 
+*Bonus Features Implemented:*
+1. **Role-Specific Interview Questions** — `Interview Questions` tab on Candidate Detail generates 6–8 fair, job-relevant prompts (`technical`, `experience`, `gap_probe`, `behavioral`) via `POST /api/v1/applications/:id/interview-questions`.
+2. **Likely Duplicate Resume Detection** — non-blocking `DuplicateAlert` banner & badge powered by exact SHA-256 hash + normalized email/name matching (`_shared/duplicates.ts`).
+3. **Manual Review & Corrections** — inline edit of extracted candidate fields (`Human Verified`) & skill match overrides (`Human Override`) with immutable audit trail.
+4. **Transparent Configurable Skills-Match %** — live `SkillWeightEditor` slider on Job Detail recalculating deterministic match percentages across all applicants.
+
 *Additional Polish:* Shared-workspace HR attribution markers (`Created by` / `Uploaded by` with `"You"` indicator and tooltip details), inline job status switching (`Open` / `Paused` / `Closed`) without opening the edit dialog, Light / Dark / System theme toggle (persisted, zero flash on load), layout-matched skeleton loaders on every route, `React.lazy` code-splitting, and full responsiveness from `360px` mobile to desktop.
 
 ---
@@ -94,6 +100,7 @@ Execute **[`supabase/setup_all.sql`](./supabase/setup_all.sql)** in the Supabase
 3. `0003_auth_profile_trigger.sql` — auto-creates `profiles` row on signup
 4. `0004_security_hardening.sql` — role-lock trigger on `profiles`, immutable actor-bound `audit_events`, admin-only `security_events`, distributed `rate_limits` + `check_rate_limit()` RPC, `.pdf` storage extension guard, and `prompt_injection_*` columns
 5. `0005_api_idempotency.sql` — atomic `idempotency_keys` table + `claim_idempotency_key` / `complete_idempotency_key` RPCs + pagination/sorting indexes
+6. `0006_bonus_interview_questions.sql` — `interview_questions` table & shared-workspace RLS for Bonus Feature #1
 
 ### 3. Deploy Edge Function & Secrets
 
@@ -177,4 +184,4 @@ supabase functions deploy screen-resume
 - **Text-based PDFs only:** Server-side extraction via `unpdf` does not perform OCR on scanned/image-only PDFs; those fail gracefully with a clear message so HR can enter details manually.
 - **Shared workspace:** All authenticated HR users share one workspace pool of jobs and candidates.
 - **Automated Chrome UI test environment:** The local `chrome_devtools` MCP server couldn't launch due to `npx` not being on the MCP host's default `PATH` (Node/`npx` is at `/opt/homebrew/bin/npx`). Live backend E2E testing and HTTP/build verification passed cleanly; visual UI walkthrough should be done in your browser before capturing submission screenshots.
-- **Post-v1 bonus features deferred:** Duplicate resume detection banner, interactive skill-weight sliders, and role-specific interview question generation are intentionally deferred to keep v1 laser-focused on the core functional requirements and Acceptance Checklist.
+- **Bonus features complete:** All 4 optional PRD bonus features (interview questions, duplicate detection, manual corrections, and configurable skill weights) are implemented. *(Run `0006_bonus_interview_questions.sql` in Supabase SQL Editor to persist generated interview questions.)*

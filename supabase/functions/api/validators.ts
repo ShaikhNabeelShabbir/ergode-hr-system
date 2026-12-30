@@ -42,9 +42,18 @@ export const JobPatchSchema = z
     min_experience_years: z.number().min(0).max(50).optional(),
     description: z.string().trim().min(10).max(5000).optional(),
     status: z.enum(['open', 'paused', 'closed']).optional(),
+    required_weight: z.number().int().min(0).max(100).optional(),
+    preferred_weight: z.number().int().min(0).max(100).optional(),
   })
   .strict()
-  .refine((v) => Object.keys(v).length > 0, 'At least one field must be provided.');
+  .refine((v) => Object.keys(v).length > 0, 'At least one field must be provided.')
+  .refine(
+    (v) =>
+      v.required_weight === undefined ||
+      v.preferred_weight === undefined ||
+      v.required_weight + v.preferred_weight === 100,
+    'required_weight and preferred_weight must sum to 100.',
+  );
 
 export const CandidatePatchSchema = z
   .object({

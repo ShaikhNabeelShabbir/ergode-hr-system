@@ -115,6 +115,21 @@ export interface SkillMatch {
   updated_at: string;
 }
 
+export type AuditEventType = string;
+export type InterviewQuestionCategory = 'technical' | 'experience' | 'gap_probe' | 'behavioral';
+
+export interface InterviewQuestion {
+  id: string;
+  application_id: string;
+  category: InterviewQuestionCategory;
+  target_skill: string | null;
+  question: string;
+  what_to_listen_for: string | null;
+  evidence_context: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
 export interface AuditEvent {
   id: string;
   application_id: string | null;

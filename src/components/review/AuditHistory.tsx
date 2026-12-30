@@ -1,4 +1,4 @@
-import { History, Upload, Sparkles, Pencil, ArrowRightLeft } from 'lucide-react';
+import { History, Upload, Sparkles, Pencil, ArrowRightLeft, MessageSquareText } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatRelativeDate } from '@/lib/utils';
 import type { AuditEvent } from '@/types/database';
@@ -38,6 +38,17 @@ function describeEvent(e: EventRow): { label: string; detail: string; icon: type
         label: `Skill overridden: ${String(meta.skill ?? '')}`,
         detail: `${String(meta.from ?? '')} → ${String(meta.to ?? '')}`,
         icon: Pencil,
+      };
+    case 'questions_generated':
+      return {
+        label: 'Interview questions generated',
+        detail: [
+          typeof meta.count === 'number' ? `${meta.count} questions` : null,
+          typeof meta.model === 'string' ? meta.model : null,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        icon: MessageSquareText,
       };
     case 'status_changed':
       return {

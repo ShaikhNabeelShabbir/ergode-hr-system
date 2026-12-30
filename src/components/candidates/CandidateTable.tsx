@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Sparkles, ChevronRight } from 'lucide-react';
+import { CheckCircle2, Sparkles, ChevronRight, Copy } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -66,8 +66,16 @@ export function CandidateTable({
                         {getInitials(name)}
                       </div>
                       <div className="min-w-0 space-y-0.5">
-                        <p className="truncate text-[13.5px] font-medium text-foreground group-hover:text-primary transition-colors">
-                          {name}
+                        <p className="flex items-center gap-1.5 truncate text-[13.5px] font-medium text-foreground group-hover:text-primary transition-colors">
+                          <span className="truncate">{name}</span>
+                          {app.duplicate_of_application_id && (
+                            <span
+                              title={app.duplicate_reason ?? 'Possible duplicate resume'}
+                              className="inline-flex shrink-0 items-center text-status-partial-fg"
+                            >
+                              <Copy className="h-3 w-3" strokeWidth={2} />
+                            </span>
+                          )}
                         </p>
                         <p className="truncate text-xs text-foreground-tertiary">
                           {compact
@@ -195,6 +203,12 @@ export function CandidateTable({
                     <Badge variant="info">
                       <Sparkles className="h-3 w-3" strokeWidth={1.75} />
                       AI Draft
+                    </Badge>
+                  )}
+                  {app.duplicate_of_application_id && (
+                    <Badge variant="partial">
+                      <Copy className="h-3 w-3" strokeWidth={2} />
+                      Possible Duplicate
                     </Badge>
                   )}
                   {app.processing_status !== 'completed' && (

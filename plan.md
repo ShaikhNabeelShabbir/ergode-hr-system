@@ -131,13 +131,12 @@ flowchart LR
 
 ---
 
-### Phase 8 — Optional Bonus Enhancements *(Deferred — Post-v1 Stretch)*
-- **Status:** Intentionally deferred so v1 stays focused, crisp, and rock-solid on the 8 core Functional Requirements + Acceptance Checklist.
-- **Potential stretch items (only after Phase 7 & QA pass):**
-  1. Likely duplicate resume detection banner (`resume_sha256` column already stored).
-  2. Interactive configurable skill-weight sliders (`required_weight` / `preferred_weight` columns already stored).
-  3. Role-specific interview questions generator (`generate-interview-questions` Edge Function).
-- **Note:** Manual corrections of extracted info & matching results are **NOT deferred** — they are implemented in **Phase 6** as part of the core Acceptance Checklist.
+### Phase 8 — Bonus Features *(Implemented)*
+- **Delivered all 4 PRD Bonus Features:**
+  1. **Role-Specific Interview Questions:** `0006_bonus_interview_questions.sql`, `GET|POST|DELETE /v1/applications/:id/interview-questions`, `interviewService.ts`, `useInterviewQuestions.ts`, and `InterviewQuestions.tsx` (rate-limited, `Idempotency-Key` safe, neutral fair prompts).
+  2. **Likely Duplicate Resume Detection:** `_shared/duplicates.ts` (SHA-256 hash + normalized email + normalized full name) wired into `screeningService.ts`, plus non-blocking `DuplicateAlert.tsx` banner & `CandidateTable` amber badge.
+  3. **Manual Corrections:** Already live in core Phase 6 (`Human Verified` + `Human Override`).
+  4. **Transparent Configurable Skills-Match %:** `SkillWeightEditor.tsx` on `JobDetailPage.tsx` with live Required/Preferred slider (`updateJobWeights()` recalculating all applicants deterministically) + `PATCH /v1/jobs/:id` weight validation (`sum === 100`).
 
 ---
 

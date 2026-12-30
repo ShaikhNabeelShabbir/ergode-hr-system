@@ -211,7 +211,7 @@ Calibrated for calm readability and WCAG AA contrast (≥ 4.5:1 for body text) i
 | **shadcn/ui Base (`src/components/ui/`)** | `Button`, `Badge`, `Card`, `Dialog`, `Sheet`, `Input`, `Textarea`, `Label`, `Select`, `Slider`, `Tabs`, `Table`, `Tooltip`, `Skeleton`, `Separator`, `Alert`, `Sonner` |
 | **Layout (`src/components/layout/`)** | `AppShell`, `SidebarNav`, `PageHeader`, `AuthGuard` |
 | **Shared (`src/components/shared/`)** | `EmptyState`, `ErrorBanner`, `ErrorBoundary`, `StatusBadge`, `AttributionBadge`, `MatchRing`, `AiNoticeBanner`, `ThemeToggle`, `PageSkeletons`, `ConfirmDialog` |
-| **Domain (`src/components/{jobs,candidates,review}/`)** | `JobCard`, `JobFormDialog`, `JobStatusSelect`, `ResumeUploadDialog`, `CandidateFilters`, `CandidateTable`, `ProfileSummaryCard`, `SkillMatchList`, `EvaluationSummary`, `PdfPreviewPane`, `StatusControl`, `AuditHistory` |
+| **Domain (`src/components/{jobs,candidates,review}/`)** | `JobCard`, `JobFormDialog`, `JobStatusSelect`, `SkillWeightEditor`, `ResumeUploadDialog`, `CandidateFilters`, `CandidateTable`, `ProfileSummaryCard`, `SkillMatchList`, `EvaluationSummary`, `DuplicateAlert`, `InterviewQuestions`, `PdfPreviewPane`, `StatusControl`, `AuditHistory` |
 
 ### Standard Icon Mapping (`lucide-react`)
 

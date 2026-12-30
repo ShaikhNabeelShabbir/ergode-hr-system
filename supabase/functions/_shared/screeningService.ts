@@ -13,6 +13,7 @@ import {
 } from '../_shared/prompts.ts';
 import { ResumeScreeningOutputSchema } from '../_shared/schemas.ts';
 import { calculateMatchPercentage } from '../_shared/scoring.ts';
+import { detectLikelyDuplicate } from '../_shared/duplicates.ts';
 
 interface JobSkillRow {
   id: string;
@@ -76,7 +77,7 @@ export async function executeResumeScreening(params: {
       .from('applications')
       .select(
         `
-        id, job_id, candidate_id, resume_storage_path, processing_status, updated_at,
+        id, job_id, candidate_id, resume_storage_path, resume_sha256, processing_status, updated_at,
         jobs (
           id, title, department, min_experience_years, description,
           required_weight, preferred_weight,
@@ -279,6 +280,14 @@ export async function executeResumeScreening(params: {
       Number(job.preferred_weight ?? 25),
     );
 
+    // 7b. Detect likely duplicate resumes (non-blocking flag for human review)
+    const duplicate = await detectLikelyDuplicate(adminClient, {
+      applicationId,
+      resumeSha256: app.resume_sha256,
+      email: output.candidate.email,
+      fullName: output.candidate.full_name,
+    });
+
     // 8. Finalize application record & log audit event
     const updatePayload: Record<string, unknown> = {
       raw_resume_text: resumeText,
@@ -289,6 +298,8 @@ export async function executeResumeScreening(params: {
       ai_model: aiResult.model,
       ai_processed_at: new Date().toISOString(),
       match_percentage: matchPercentage,
+      duplicate_of_application_id: duplicate.duplicateOfApplicationId,
+      duplicate_reason: duplicate.reason,
       prompt_injection_flagged: injectionScan.flagged,
       prompt_injection_reasons: injectionScan.reasons,
     };

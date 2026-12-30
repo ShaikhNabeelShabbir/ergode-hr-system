@@ -321,7 +321,8 @@ ergode-hr-system/
 │   │   ├── 0003_auth_profile_trigger.sql # Auto-creates `public.profiles` row on user signup
 │   │   └── 0004_security_hardening.sql   # Role-lock trigger, immutable audit_events, security_events,
 │   │                                     # distributed rate_limits + check_rate_limit() RPC & PDF check
-│   │   └── 0005_api_idempotency.sql      # Concurrency-safe idempotency_keys + claim/complete RPCs
+│   │   ├── 0005_api_idempotency.sql      # Concurrency-safe idempotency_keys + claim/complete RPCs
+│   │   └── 0006_bonus_interview_questions.sql # interview_questions table for Bonus Feature #1
 │   └── functions/                    # Serverless Deno functions (private secrets live here only)
 │       ├── _shared/                  # Reusable backend utilities imported by Edge Functions
 │       │   ├── cors.ts               # Strict origin-allowlist CORS (exposes RateLimit/Request-Id)
@@ -330,6 +331,7 @@ ergode-hr-system/
 │       │   ├── pagination.ts         # DB-level page/limit parser, allowlisted sort & safe search
 │       │   ├── rateLimit.ts          # Distributed rate limiter returning RateLimit-* & Retry-After
 │       │   ├── idempotency.ts        # Atomic SHA-256 bound Idempotency-Key claim/replay helper
+│       │   ├── duplicates.ts         # SHA-256 + normalized email/name duplicate detector
 │       │   ├── screeningService.ts   # Shared screening pipeline (reused by /v1 & legacy shim)
 │       │   ├── openrouter.ts         # OpenRouter client, max_tokens, timeout & backoff retry
 │       │   ├── prompts.ts            # Prompt-injection-safe screening prompt & JSON template
@@ -343,7 +345,8 @@ ergode-hr-system/
 │       │   └── handlers/
 │       │       ├── jobs.ts           # GET/POST /v1/jobs, GET/PATCH/DELETE /v1/jobs/:id
 │       │       ├── candidates.ts     # GET /v1/candidates, GET/PATCH /v1/candidates/:id
-│       │       └── applications.ts   # Applications, screenings, overrides & audit-events
+│       │       ├── applications.ts   # Applications, screenings, overrides & audit-events
+│       │       └── interviews.ts     # GET/POST/DELETE /v1/applications/:id/interview-questions
 │       └── screen-resume/
 │           └── index.ts              # Deprecated shim (`Deprecation: true`) calling screeningService
 │
@@ -373,12 +376,14 @@ ergode-hr-system/
     │   ├── useTheme.tsx              # Light / Dark / System theme state synced with localStorage
     │   ├── useJobs.ts                # Queries & mutations for creating, updating & deleting jobs
     │   ├── useApplications.ts        # Filtered list query, PDF upload & AI screening mutations
-    │   └── useCandidateDetail.ts     # Detail query, profile edits, overrides, status & notes
+    │   ├── useCandidateDetail.ts     # Detail query, profile edits, overrides, status & notes
+    │   └── useInterviewQuestions.ts  # Fetch, generate & remove tailored interview questions
     │
     ├── services/                     # Thin API wrappers over Supabase DB, Storage & Edge Functions
-    │   ├── jobsService.ts            # CRUD for `jobs` + non-destructive diff sync for `job_skills`
+    │   ├── jobsService.ts            # CRUD for `jobs`, inline status & weight recalculation
     │   ├── resumesService.ts         # Private Storage PDF upload & short-lived signed URL generator
     │   ├── applicationsService.ts    # Filtered queries, overrides, recalculation & audit logging
+    │   ├── interviewService.ts       # Calls `/api/v1/applications/:id/interview-questions`
     │   ├── apiClient.ts              # Typed HTTP client for `/api/v1` with Idempotency-Key support
     │   └── aiService.ts              # Calls `POST /api/v1/applications/:id/screenings`
     │
@@ -422,7 +427,8 @@ ergode-hr-system/
     │   ├── jobs/                     # Job opening feature components
     │   │   ├── JobCard.tsx           # Job overview card (skills, count, creator & inline status)
     │   │   ├── JobFormDialog.tsx     # Create/edit job modal with required & preferred skill tags
-    │   │   └── JobStatusSelect.tsx   # Inline Open / Paused / Closed dropdown (no edit dialog)
+    │   │   ├── JobStatusSelect.tsx   # Inline Open / Paused / Closed dropdown (no edit dialog)
+    │   │   └── SkillWeightEditor.tsx # Configurable Required/Preferred weight slider & recalc
     │   │
     │   ├── candidates/               # Candidate directory & upload components
     │   │   ├── CandidateFilters.tsx  # Responsive search bar + job, skill & status filters
@@ -431,6 +437,8 @@ ergode-hr-system/
     │   │
     │   └── review/                   # Candidate profile & human-review workspace components
     │       ├── AuditHistory.tsx      # Chronological timeline of uploads, AI runs & human edits
+    │       ├── DuplicateAlert.tsx    # Non-blocking warning banner linking possible duplicate
+    │       ├── InterviewQuestions.tsx# Generated role-specific interview prompts panel
     │       ├── EvaluationSummary.tsx # Readable AI summary with verbatim resume quotes
     │       ├── PdfPreviewPane.tsx    # Embedded PDF viewer powered by short-lived signed URL
     │       ├── ProfileSummaryCard.tsx# Extracted details + inline Edit mode (Human Verified)

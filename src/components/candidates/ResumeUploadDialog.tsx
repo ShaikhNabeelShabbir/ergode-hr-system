@@ -258,7 +258,7 @@ export function ResumeUploadDialog({
                 <p className="text-xs text-foreground-secondary">
                   {stage === 'analyzing'
                     ? 'Running server-side PDF extraction and OpenRouter analysis.'
-                    : 'Computing SHA-256 fingerprint and creating record.'}
+                    : 'Checking for duplicates and creating record.'}
                 </p>
               </div>
             </div>

@@ -321,3 +321,30 @@ paths:
         - { $ref: '#/components/parameters/Limit' }
       responses:
         '200': { description: Paginated audit events }
+
+  /applications/{id}/interview-questions:
+    get:
+      summary: List generated role-specific interview questions (Bonus #1)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Saved interview questions }
+    post:
+      summary: Generate 6-8 tailored interview questions via OpenRouter (Bonus #1)
+      description: Rate limited (10 req / 10 min per user). Supports `Idempotency-Key`.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '201': { description: Questions generated & persisted }
+        '409': { description: Idempotency conflict }
+        '429': { description: Rate limit exceeded }
+
+  /applications/{id}/interview-questions/{questionId}:
+    delete:
+      summary: Remove a single interview question (idempotent 204)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: questionId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Deleted }

@@ -117,7 +117,7 @@ export function LoginPage() {
         )}
 
         <Card className="rounded-[20px] shadow-card-hover">
-          <CardContent className="p-6 space-y-5">
+          <CardContent className="p-6 pt-6 sm:p-6 sm:pt-6 space-y-5">
             <Tabs
               value={mode}
               onValueChange={(v) => {
