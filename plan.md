@@ -148,6 +148,7 @@ flowchart LR
   - Backend AI/PDF hardening (`promptInjection.ts`, magic-byte `%PDF-` + active-token + page-limit checks, `.strict()` bounded Zod schemas, strict CORS allowlist, 4 KB body cap, concurrency lock `409`, jittered backoff retry)
   - Frontend hardening (`ErrorBoundary.tsx`, CSP + security headers in `vercel.json`, client magic-byte check, `sanitizeRedirectPath()`, prompt-injection review banner, consistent auth/action/error toasts)
   - Automated security test suite (`tests/security.test.mjs`, **8/8 PASS**) + live adversarial prompt-injection PDF verification (`prompt_injection_flagged=true`, `match=0%`, zero leaks)
+  - Shared-workspace HR attribution (`AttributionBadge`: `Created by` / `Uploaded by`) and inline job status switcher (`JobStatusSelect`: `Open` / `Paused` / `Closed`)
   - Live deployment verified on `https://ergode-hr-system.vercel.app`
 - **Remaining:**
   - Capture screenshots / short screen-recording and add Git repo URL to `README.md` for final submission

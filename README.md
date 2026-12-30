@@ -17,7 +17,7 @@ An Apple-minimalistic, human-in-the-loop recruitment workspace that helps HR tea
 7. **Search & Filtering:** URL-synced search and filters by job opening, extracted/required skill, and application status.
 8. **Evidence-Backed Evaluation Summary:** Readable, neutral candidate summary paired with exact supporting quotes from the resume PDF.
 
-*Additional Polish:* Light / Dark / System theme toggle (persisted, zero flash on load), layout-matched skeleton loaders on every route, `React.lazy` code-splitting, and full responsiveness from `360px` mobile to desktop.
+*Additional Polish:* Shared-workspace HR attribution markers (`Created by` / `Uploaded by` with `"You"` indicator and tooltip details), inline job status switching (`Open` / `Paused` / `Closed`) without opening the edit dialog, Light / Dark / System theme toggle (persisted, zero flash on load), layout-matched skeleton loaders on every route, `React.lazy` code-splitting, and full responsiveness from `360px` mobile to desktop.
 
 ---
 

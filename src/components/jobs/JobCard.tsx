@@ -13,6 +13,11 @@ const EMP_LABEL: Record<string, string> = {
   internship: 'Internship',
 };
 
+/**
+ * Job summary card used on `/jobs`.
+ * Displays metadata, skill counts, applicant count, creator attribution, and an
+ * inline status dropdown (`JobStatusSelect`) that stops click propagation.
+ */
 export function JobCard({ job }: { job: JobWithMeta }) {
   const requiredCount = job.job_skills.filter((s) => s.priority === 'required').length;
   const preferredCount = job.job_skills.filter((s) => s.priority === 'preferred').length;
