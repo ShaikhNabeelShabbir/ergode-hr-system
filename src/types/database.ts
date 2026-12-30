@@ -96,6 +96,8 @@ export interface Application {
   duplicate_of_application_id: string | null;
   duplicate_reason: string | null;
   hr_notes: string | null;
+  prompt_injection_flagged?: boolean;
+  prompt_injection_reasons?: string[];
   created_at: string;
   updated_at: string;
 }

@@ -41,6 +41,7 @@ export async function callOpenRouterJson(
   const payload = JSON.stringify({
     model,
     temperature: 0.1,
+    max_tokens: 2200,
     response_format: { type: 'json_object' },
     messages: [
       { role: 'system', content: systemPrompt },
@@ -75,7 +76,12 @@ export async function callOpenRouterJson(
           'AI service is temporarily busy. Please try again in a moment.',
           502,
         );
-        if (attempt === 0) continue;
+        if (attempt === 0) {
+          // Exponential backoff with small jitter before single retry
+          const backoffMs = 600 + Math.floor(Math.random() * 400);
+          await new Promise((r) => setTimeout(r, backoffMs));
+          continue;
+        }
         throw lastError;
       }
 

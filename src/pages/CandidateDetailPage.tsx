@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, RefreshCw, Trash2, FileText, PanelRightClose, PanelRightOpen, Loader2 } from 'lucide-react';
+import { ArrowLeft, RefreshCw, Trash2, FileText, PanelRightClose, PanelRightOpen, Loader2, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCandidateDetail } from '@/hooks/useCandidateDetail';
 import { useDeleteApplication, useRunScreening } from '@/hooks/useApplications';
@@ -209,6 +209,20 @@ export function CandidateDetailPage() {
           )}
         >
           <AiNoticeBanner compact />
+
+          {app.prompt_injection_flagged && (
+            <div className="flex items-start gap-2.5 rounded-2xl border border-status-partial-border bg-status-partial-bg px-3.5 py-2.5 text-xs leading-5 text-status-partial-fg">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
+              <div>
+                <p className="font-semibold">Suspicious instruction-like text detected</p>
+                <p className="mt-0.5">
+                  The uploaded PDF contained text resembling prompt-injection instructions. It was
+                  treated strictly as untrusted data and did not alter evaluation criteria or
+                  automatically reject this candidate. Please verify against the original PDF.
+                </p>
+              </div>
+            </div>
+          )}
 
           {app.processing_status === 'failed' && app.processing_error && (
             <ErrorBanner

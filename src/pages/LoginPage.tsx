@@ -1,8 +1,9 @@
 import * as React from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
-import { loginSchema, signupSchema } from '@/lib/validators';
+import { loginSchema, sanitizeRedirectPath, signupSchema } from '@/lib/validators';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
@@ -15,7 +16,9 @@ export function LoginPage() {
   const { session, configured, signIn, signUp } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: { pathname?: string } })?.from?.pathname ?? '/';
+  const from = sanitizeRedirectPath(
+    (location.state as { from?: { pathname?: string } })?.from?.pathname,
+  );
 
   const [mode, setMode] = React.useState<'signin' | 'signup'>('signin');
   const [fullName, setFullName] = React.useState('');
@@ -43,9 +46,12 @@ export function LoginPage() {
       setSubmitting(true);
       try {
         await signIn(parsed.data.email, parsed.data.password);
+        toast.success('Signed in to Ergode Talent');
         navigate(from, { replace: true });
       } catch (err) {
-        setErrorMsg(err instanceof Error ? err.message : 'Sign in failed.');
+        const msg = err instanceof Error ? err.message : 'Sign in failed.';
+        setErrorMsg(msg);
+        toast.error(msg);
       } finally {
         setSubmitting(false);
       }
@@ -62,12 +68,16 @@ export function LoginPage() {
           setInfoMsg(
             'Account created! Please check your email to confirm your address before signing in.',
           );
+          toast.info('Account created — verify your email to continue.');
           setMode('signin');
         } else {
+          toast.success('HR account created and signed in');
           navigate(from, { replace: true });
         }
       } catch (err) {
-        setErrorMsg(err instanceof Error ? err.message : 'Account creation failed.');
+        const msg = err instanceof Error ? err.message : 'Account creation failed.';
+        setErrorMsg(msg);
+        toast.error(msg);
       } finally {
         setSubmitting(false);
       }

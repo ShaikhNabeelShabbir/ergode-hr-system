@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/select';
 import { useJobs } from '@/hooks/useJobs';
 import { useRunScreening, useUploadResume } from '@/hooks/useApplications';
-import { validateResumeFile } from '@/lib/validators';
+import { validateResumePdfSignature } from '@/lib/validators';
 import { cn, formatBytes } from '@/lib/utils';
 
 type UploadStage = 'idle' | 'uploading' | 'analyzing' | 'done' | 'error';
@@ -60,16 +60,17 @@ export function ResumeUploadDialog({
     }
   }, [open, defaultJobId, jobs]);
 
-  const handleFilePick = (picked: File | null) => {
+  const handleFilePick = async (picked: File | null) => {
     setErrorMsg(null);
     if (!picked) {
       setFile(null);
       return;
     }
-    const validationError = validateResumeFile(picked);
+    const validationError = await validateResumePdfSignature(picked);
     if (validationError) {
       setErrorMsg(validationError);
       setFile(null);
+      toast.error(validationError);
       return;
     }
     setFile(picked);
@@ -99,13 +100,20 @@ export function ResumeUploadDialog({
       }
 
       setStage('analyzing');
-      await screenMutation.mutateAsync(appId);
+      const result = await screenMutation.mutateAsync(appId);
       setStage('done');
-      toast.success('Resume analyzed and ready for human review');
+      if (result.prompt_injection_flagged) {
+        toast.warning(
+          'Resume analyzed — suspicious instruction-like text was flagged for human review.',
+        );
+      } else {
+        toast.success('Resume analyzed and ready for human review');
+      }
     } catch (err) {
       setStage('error');
       const msg = err instanceof Error ? err.message : 'Unable to process this resume.';
       setErrorMsg(msg);
+      toast.error(msg);
     }
   };
 
@@ -162,7 +170,7 @@ export function ResumeUploadDialog({
                 e.preventDefault();
                 setDragging(false);
                 if (busy) return;
-                handleFilePick(e.dataTransfer.files?.[0] ?? null);
+                handleFilePick(e.dataTransfer.files?.[0] ?? null).catch(() => undefined);
               }}
               onClick={() => {
                 if (!busy) fileInputRef.current?.click();
@@ -189,7 +197,7 @@ export function ResumeUploadDialog({
                 accept="application/pdf,.pdf"
                 className="hidden"
                 onChange={(e) => {
-                  handleFilePick(e.target.files?.[0] ?? null);
+                  handleFilePick(e.target.files?.[0] ?? null).catch(() => undefined);
                   e.target.value = '';
                 }}
               />

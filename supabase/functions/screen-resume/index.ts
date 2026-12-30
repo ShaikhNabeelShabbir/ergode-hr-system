@@ -1,6 +1,11 @@
 import { handleCorsPreflight, jsonResponse } from '../_shared/cors.ts';
 import { requireAuthenticatedUser, ResponseError } from '../_shared/auth.ts';
-import { extractPdfText } from '../_shared/pdf.ts';
+import { extractPdfText, inspectPdfBytes, isSafeResumeStoragePath } from '../_shared/pdf.ts';
+import {
+  detectPromptInjection,
+  isQuoteGroundedInText,
+  sanitizeUntrustedDelimiters,
+} from '../_shared/promptInjection.ts';
 import { callOpenRouterJson } from '../_shared/openrouter.ts';
 import {
   RESUME_SCREENING_SYSTEM_PROMPT,
@@ -20,10 +25,53 @@ interface JobSkillRow {
   weight: number;
 }
 
+const MAX_REQUEST_BYTES = 4096;
+const USER_RATE_LIMIT_MAX = 15; // 15 screenings per 10 min per authenticated HR user
+const IP_RATE_LIMIT_MAX = 30; // 30 screenings per 10 min per client IP
+const RATE_WINDOW_SECONDS = 600;
+const PROCESSING_LOCK_MS = 2 * 60 * 1000;
+
+function extractClientIp(req: Request): string {
+  const cfIp = req.headers.get('cf-connecting-ip');
+  if (cfIp) return cfIp.trim().slice(0, 64);
+  const forwarded = req.headers.get('x-forwarded-for');
+  if (forwarded) return forwarded.split(',')[0].trim().slice(0, 64);
+  return 'unknown';
+}
+
+async function logSecurityEvent(
+  adminClient: Awaited<ReturnType<typeof requireAuthenticatedUser>>['adminClient'],
+  params: {
+    event_type: string;
+    severity: 'low' | 'medium' | 'high' | 'critical';
+    actor_id?: string | null;
+    application_id?: string | null;
+    ip_address?: string;
+    details?: Record<string, unknown>;
+  },
+): Promise<void> {
+  // Best-effort structured security log (never logs API keys, tokens, or raw resume PII)
+  try {
+    await adminClient.from('security_events').insert({
+      event_type: params.event_type,
+      severity: params.severity,
+      actor_id: params.actor_id ?? null,
+      application_id: params.application_id ?? null,
+      ip_address: params.ip_address ?? null,
+      details: params.details ?? {},
+    });
+  } catch (err) {
+    console.warn('security_events insert skipped:', err instanceof Error ? err.message : 'error');
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Authenticated Resume Screening Pipeline (Supabase Edge Function — Deno)
-// Flow: verify JWT -> load job/skills -> download private PDF -> extract text
-//       -> call OpenRouter -> validate JSON with Zod -> save results & audit
+// Flow: CORS -> JWT -> Request Size -> Distributed Rate Limit -> Load Job/App
+//       -> Path Traversal Check -> PDF Magic-Byte/Active-Content Inspection
+//       -> Text Extraction -> Prompt-Injection Detection & Delimiter Escaping
+//       -> OpenRouter -> Strict Zod Validation -> Quote Grounding Check
+//       -> Persist Results & Deterministic Score -> Audit & Security Logs
 // ---------------------------------------------------------------------------
 Deno.serve(async (req: Request) => {
   const preflight = handleCorsPreflight(req);
@@ -34,23 +82,79 @@ Deno.serve(async (req: Request) => {
   }
 
   let applicationId: string | null = null;
+  let actorId: string | null = null;
   let adminClientRef: Awaited<ReturnType<typeof requireAuthenticatedUser>>['adminClient'] | null =
     null;
+  const clientIp = extractClientIp(req);
 
   try {
-    // Region 1: Verify caller JWT and initialize admin DB/Storage client
+    // Region 1: Verify caller JWT and initialize backend service client
     const { user, adminClient } = await requireAuthenticatedUser(req);
     adminClientRef = adminClient;
+    actorId = user.id;
 
-    // Region 2: Validate request body (`application_id` UUID)
-    const rawBody = await req.json().catch(() => null);
+    // Region 2: Enforce strict request body size limit before JSON parsing
+    const contentLength = Number(req.headers.get('content-length') ?? '0');
+    if (contentLength > MAX_REQUEST_BYTES) {
+      throw new ResponseError('Request payload is too large.', 413);
+    }
+    const rawText = await req.text();
+    if (rawText.length > MAX_REQUEST_BYTES) {
+      throw new ResponseError('Request payload is too large.', 413);
+    }
+
+    let rawBody: unknown = null;
+    try {
+      rawBody = JSON.parse(rawText);
+    } catch {
+      throw new ResponseError('Invalid JSON request body.', 400);
+    }
+
     const parsedReq = ScreenResumeRequestSchema.safeParse(rawBody);
     if (!parsedReq.success) {
       throw new ResponseError('Invalid request payload: application_id must be a valid UUID.', 400);
     }
     applicationId = parsedReq.data.application_id;
 
-    // Region 3: Load application, parent job details, and skill requirements
+    // Region 3: Distributed DB-backed rate limiting (user + IP buckets)
+    const userLimit = await adminClient.rpc('check_rate_limit', {
+      p_bucket_key: `screen_resume:user:${user.id}`,
+      p_max_requests: USER_RATE_LIMIT_MAX,
+      p_window_seconds: RATE_WINDOW_SECONDS,
+    });
+    const ipLimit =
+      clientIp !== 'unknown'
+        ? await adminClient.rpc('check_rate_limit', {
+            p_bucket_key: `screen_resume:ip:${clientIp}`,
+            p_max_requests: IP_RATE_LIMIT_MAX,
+            p_window_seconds: RATE_WINDOW_SECONDS,
+          })
+        : { data: [{ allowed: true }], error: null };
+
+    const userRow = Array.isArray(userLimit.data) ? userLimit.data[0] : null;
+    const ipRow = Array.isArray(ipLimit.data) ? ipLimit.data[0] : null;
+
+    if (userLimit.error || ipLimit.error) {
+      console.warn(
+        'check_rate_limit RPC unavailable (run 0004_security_hardening.sql):',
+        userLimit.error?.message ?? ipLimit.error?.message,
+      );
+    } else if ((userRow && !userRow.allowed) || (ipRow && !ipRow.allowed)) {
+      await logSecurityEvent(adminClient, {
+        event_type: 'rate_limit_exceeded',
+        severity: 'medium',
+        actor_id: user.id,
+        application_id: applicationId,
+        ip_address: clientIp,
+        details: { endpoint: 'screen-resume' },
+      });
+      throw new ResponseError(
+        'Too many resume screening requests. Please wait a few minutes and try again.',
+        429,
+      );
+    }
+
+    // Region 4: Load application, parent job details, and skill requirements
     const { data: app, error: appErr } = await adminClient
       .from('applications')
       .select(
@@ -59,6 +163,8 @@ Deno.serve(async (req: Request) => {
         job_id,
         candidate_id,
         resume_storage_path,
+        processing_status,
+        updated_at,
         jobs (
           id,
           title,
@@ -78,16 +184,39 @@ Deno.serve(async (req: Request) => {
       throw new ResponseError('Application not found.', 404);
     }
 
+    // Guard against concurrent duplicate analysis runs
+    if (
+      app.processing_status === 'processing' &&
+      Date.now() - new Date(app.updated_at).getTime() < PROCESSING_LOCK_MS
+    ) {
+      throw new ResponseError(
+        'This resume is currently being analyzed. Please wait for it to complete.',
+        409,
+      );
+    }
+
+    // Guard against path traversal in storage path
+    if (!isSafeResumeStoragePath(app.resume_storage_path)) {
+      await logSecurityEvent(adminClient, {
+        event_type: 'invalid_storage_path',
+        severity: 'high',
+        actor_id: user.id,
+        application_id: applicationId,
+        ip_address: clientIp,
+      });
+      throw new ResponseError('Invalid resume file path.', 400);
+    }
+
     const job = Array.isArray(app.jobs) ? app.jobs[0] : app.jobs;
     const jobSkills: JobSkillRow[] = Array.isArray(job.job_skills) ? job.job_skills : [];
 
-    // Mark as processing
+    // Mark as processing (non-destructive — keeps prior valid data if AI fails)
     await adminClient
       .from('applications')
       .update({ processing_status: 'processing', processing_error: null })
       .eq('id', applicationId);
 
-    // Region 4: Download resume PDF from private Storage & extract text server-side
+    // Region 5: Download PDF from private Storage, inspect bytes, and extract text
     const { data: fileBlob, error: downloadErr } = await adminClient.storage
       .from('resumes')
       .download(app.resume_storage_path);
@@ -97,9 +226,41 @@ Deno.serve(async (req: Request) => {
     }
 
     const pdfBytes = new Uint8Array(await fileBlob.arrayBuffer());
+    const inspection = inspectPdfBytes(pdfBytes);
+    if (!inspection.valid) {
+      await logSecurityEvent(adminClient, {
+        event_type: inspection.dangerousToken ? 'malicious_pdf_blocked' : 'invalid_pdf_rejected',
+        severity: inspection.dangerousToken ? 'high' : 'low',
+        actor_id: user.id,
+        application_id: applicationId,
+        ip_address: clientIp,
+        details: {
+          token: inspection.dangerousToken ?? null,
+          byte_length: pdfBytes.byteLength,
+        },
+      });
+      throw new ResponseError(inspection.reason ?? 'Invalid PDF document.', 422);
+    }
+
     const resumeText = await extractPdfText(pdfBytes);
 
-    // Region 5: Build prompt-injection-safe prompt & call OpenRouter (server-side only)
+    // Region 6: Scan for prompt-injection attempts (flag & log; DO NOT auto-reject!)
+    const injectionScan = detectPromptInjection(resumeText);
+    if (injectionScan.flagged) {
+      await logSecurityEvent(adminClient, {
+        event_type: 'prompt_injection_detected',
+        severity: 'high',
+        actor_id: user.id,
+        application_id: applicationId,
+        ip_address: clientIp,
+        details: { reasons: injectionScan.reasons },
+      });
+    }
+
+    // Escape any XML-like boundary tags inside untrusted resume text
+    const safeResumeText = sanitizeUntrustedDelimiters(resumeText);
+
+    // Region 7: Call OpenRouter with strict instruction/data separation (server-side only)
     const userPrompt = buildScreeningUserPrompt(
       {
         title: job.title,
@@ -111,20 +272,17 @@ Deno.serve(async (req: Request) => {
           priority: s.priority,
         })),
       },
-      resumeText,
+      safeResumeText,
     );
 
     const aiResult = await callOpenRouterJson(RESUME_SCREENING_SYSTEM_PROMPT, userPrompt);
 
-    // Region 6: Parse & strictly validate LLM JSON response with Zod before DB writes
+    // Region 8: Parse & strictly validate LLM JSON response with Zod
     let jsonParsed: unknown;
     try {
       jsonParsed = JSON.parse(aiResult.content);
     } catch {
-      throw new ResponseError(
-        'AI response was not valid JSON. Please retry analysis.',
-        502,
-      );
+      throw new ResponseError('AI response was not valid JSON. Please retry analysis.', 502);
     }
 
     const validated = ResumeScreeningOutputSchema.safeParse(jsonParsed);
@@ -138,7 +296,7 @@ Deno.serve(async (req: Request) => {
 
     const output = validated.data;
 
-    // Region 7: Persist extracted candidate profile (always starts unverified for HR review)
+    // Region 9: Persist extracted candidate profile (always unverified until HR checks)
     const { error: candErr } = await adminClient
       .from('candidates')
       .update({
@@ -151,33 +309,36 @@ Deno.serve(async (req: Request) => {
         education_summary: output.candidate.education_summary,
         work_history: output.candidate.work_history,
         extracted_skills: Array.from(
-          new Set(
-            output.candidate.extracted_skills
-              .map((s) => s.trim())
-              .filter(Boolean),
-          ),
+          new Set(output.candidate.extracted_skills.map((s) => s.trim()).filter(Boolean)),
         ),
         is_human_verified: false,
       })
       .eq('id', app.candidate_id);
 
     if (candErr) {
-      console.error('Candidate update failed:', candErr);
+      console.error('Candidate update failed:', candErr.message);
       throw new ResponseError('Failed to save extracted candidate details.', 500);
     }
 
-    // Region 8: Map AI matches back to `job_skills` rows and compute deterministic score
+    // Region 10: Map AI matches to job_skills, verify quote grounding & compute deterministic score
     const aiMatchMap = new Map(
       output.skill_matches.map((m) => [m.skill_name.trim().toLowerCase(), m]),
     );
 
     const matchRows = jobSkills.map((js) => {
-      const hit = aiMatchMap.get(js.normalized_name) ?? aiMatchMap.get(js.skill_name.trim().toLowerCase());
+      const hit =
+        aiMatchMap.get(js.normalized_name) ??
+        aiMatchMap.get(js.skill_name.trim().toLowerCase());
+
+      // Keep evidence quote only if genuinely grounded in the resume text
+      const rawQuote = hit && hit.status !== 'missing' ? hit.evidence_quote : null;
+      const groundedQuote = rawQuote && isQuoteGroundedInText(rawQuote, resumeText) ? rawQuote : null;
+
       return {
         application_id: applicationId!,
         job_skill_id: js.id,
         status: hit?.status ?? 'missing',
-        evidence_quote: hit && hit.status !== 'missing' ? hit.evidence_quote : null,
+        evidence_quote: groundedQuote,
         reasoning:
           hit?.reasoning ??
           'No supporting evidence for this requirement was identified in the resume.',
@@ -193,12 +354,17 @@ Deno.serve(async (req: Request) => {
         .upsert(matchRows, { onConflict: 'application_id,job_skill_id' });
 
       if (matchErr) {
-        console.error('Skill matches upsert failed:', matchErr);
+        console.error('Skill matches upsert failed:', matchErr.message);
         throw new ResponseError('Failed to save skill alignment results.', 500);
       }
     }
 
-    // Compute deterministic match percentage
+    // Filter summary evidence quotes to grounded quotes only
+    const groundedSummaryEvidence = output.summary_evidence.map((item) => ({
+      point: item.point,
+      quote: item.quote && isQuoteGroundedInText(item.quote, resumeText) ? item.quote : null,
+    }));
+
     const scoreInputs = jobSkills.map((js) => {
       const row = matchRows.find((r) => r.job_skill_id === js.id);
       return {
@@ -214,27 +380,41 @@ Deno.serve(async (req: Request) => {
       Number(job.preferred_weight ?? 25),
     );
 
-    // Region 9: Finalize application snapshot & record audit trail event
-    const { error: finalErr } = await adminClient
+    // Region 11: Finalize application snapshot & record audit trail event
+    const updatePayload: Record<string, unknown> = {
+      raw_resume_text: resumeText,
+      processing_status: 'completed',
+      processing_error: null,
+      ai_summary: output.evaluation_summary,
+      ai_summary_evidence: groundedSummaryEvidence,
+      ai_model: aiResult.model,
+      ai_processed_at: new Date().toISOString(),
+      match_percentage: matchPercentage,
+      prompt_injection_flagged: injectionScan.flagged,
+      prompt_injection_reasons: injectionScan.reasons,
+    };
+
+    let { error: finalErr } = await adminClient
       .from('applications')
-      .update({
-        raw_resume_text: resumeText,
-        processing_status: 'completed',
-        processing_error: null,
-        ai_summary: output.evaluation_summary,
-        ai_summary_evidence: output.summary_evidence,
-        ai_model: aiResult.model,
-        ai_processed_at: new Date().toISOString(),
-        match_percentage: matchPercentage,
-      })
+      .update(updatePayload)
       .eq('id', applicationId);
 
+    // Fallback if 0004 migration hasn't added prompt_injection_* columns yet
+    if (finalErr && /prompt_injection/i.test(finalErr.message)) {
+      delete updatePayload.prompt_injection_flagged;
+      delete updatePayload.prompt_injection_reasons;
+      const retry = await adminClient
+        .from('applications')
+        .update(updatePayload)
+        .eq('id', applicationId);
+      finalErr = retry.error;
+    }
+
     if (finalErr) {
-      console.error('Application finalize failed:', finalErr);
+      console.error('Application finalize failed:', finalErr.message);
       throw new ResponseError('Failed to finalize resume screening results.', 500);
     }
 
-    // Audit event
     await adminClient.from('audit_events').insert({
       application_id: applicationId,
       actor_id: user.id,
@@ -243,6 +423,7 @@ Deno.serve(async (req: Request) => {
         model: aiResult.model,
         match_percentage: matchPercentage,
         skills_evaluated: matchRows.length,
+        prompt_injection_flagged: injectionScan.flagged,
       },
     });
 
@@ -253,6 +434,7 @@ Deno.serve(async (req: Request) => {
           processing_status: 'completed',
           match_percentage: matchPercentage,
           model: aiResult.model,
+          prompt_injection_flagged: injectionScan.flagged,
         },
         error: null,
       },
@@ -267,10 +449,18 @@ Deno.serve(async (req: Request) => {
         : 'An unexpected error occurred during resume analysis.';
 
     if (!(err instanceof ResponseError)) {
-      console.error('screen-resume unhandled error:', err);
+      console.error('screen-resume unhandled error:', err instanceof Error ? err.message : 'unknown');
     }
 
-    if (applicationId && adminClientRef) {
+    // Do not overwrite status on 401/403/409/429 (caller or concurrency errors)
+    if (
+      applicationId &&
+      adminClientRef &&
+      status !== 401 &&
+      status !== 403 &&
+      status !== 409 &&
+      status !== 429
+    ) {
       await adminClientRef
         .from('applications')
         .update({
@@ -278,6 +468,15 @@ Deno.serve(async (req: Request) => {
           processing_error: message,
         })
         .eq('id', applicationId);
+
+      await logSecurityEvent(adminClientRef, {
+        event_type: 'ai_processing_failed',
+        severity: 'low',
+        actor_id: actorId,
+        application_id: applicationId,
+        ip_address: clientIp,
+        details: { status },
+      });
     }
 
     return jsonResponse({ data: null, error: message }, status, req);

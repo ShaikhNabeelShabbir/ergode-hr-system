@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { LayoutGrid, Briefcase, Users, LogOut } from 'lucide-react';
+import { toast } from 'sonner';
 import { cn, getInitials } from '@/lib/utils';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { Separator } from '@/components/ui/separator';
@@ -90,7 +91,9 @@ export function SidebarNav({
           </div>
           <button
             type="button"
-            onClick={() => void signOut()}
+            onClick={() => {
+              void signOut().then(() => toast.success('Signed out safely'));
+            }}
             title="Sign out"
             aria-label="Sign out"
             className="shrink-0 rounded-[8px] p-1.5 text-foreground-secondary transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
