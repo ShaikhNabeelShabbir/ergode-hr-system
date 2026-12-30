@@ -134,11 +134,13 @@ supabase functions deploy screen-resume
 - [x] Production TypeScript & Vite build verified (`0` errors)
 - [x] Live Vercel URL: https://ergode-hr-system.vercel.app
 - [x] Git repository URL: https://github.com/ShaikhNabeelShabbir/ergode-hr-system
-- [x] Screenshots / screen-recording: Added in [`./screenshots/`](./screenshots/) (see [Screenshots](#screenshots) below)
+- [x] Screenshots / screen-recording: [`./screenshots/`](./screenshots/) & [Google Drive Folder (Screenshots + Recording)](https://drive.google.com/drive/folders/1dkcx9S_veQw7HQpi2PzkB8cfIISX0N1U?usp=sharing)
 
 ---
 
-## Screenshots
+## Screenshots & Demo Recording
+
+**Full Screenshots & Screen Recording Folder:** [Google Drive Link](https://drive.google.com/drive/folders/1dkcx9S_veQw7HQpi2PzkB8cfIISX0N1U?usp=sharing)
 
 | Overview Dashboard | Jobs Directory (Inline Status + Creator Attribution) |
 | --- | --- |
