@@ -29,9 +29,11 @@ function summarizeMatches(app: ApplicationListItem) {
 export function CandidateTable({
   applications,
   hideJobColumn = false,
+  compact = false,
 }: {
   applications: ApplicationListItem[];
   hideJobColumn?: boolean;
+  compact?: boolean;
 }) {
   return (
     <>
@@ -41,12 +43,12 @@ export function CandidateTable({
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead>Candidate</TableHead>
-              {!hideJobColumn && <TableHead>Job Opening</TableHead>}
-              <TableHead>Skill Alignment</TableHead>
+              {!hideJobColumn && !compact && <TableHead>Job Opening</TableHead>}
+              {!compact && <TableHead>Skill Alignment</TableHead>}
               <TableHead>Match %</TableHead>
               <TableHead>Review</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead className="w-10" />
+              <TableHead className="w-8" />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -68,7 +70,9 @@ export function CandidateTable({
                           {name}
                         </p>
                         <p className="truncate text-xs text-foreground-tertiary">
-                          {app.candidates?.email || app.candidates?.current_title || formatRelativeDate(app.created_at)}
+                          {compact
+                            ? app.jobs?.title ?? app.candidates?.email ?? formatRelativeDate(app.created_at)
+                            : app.candidates?.email || app.candidates?.current_title || formatRelativeDate(app.created_at)}
                         </p>
                         <AttributionBadge
                           label="Uploaded by"
@@ -79,7 +83,7 @@ export function CandidateTable({
                     </Link>
                   </TableCell>
 
-                  {!hideJobColumn && (
+                  {!hideJobColumn && !compact && (
                     <TableCell>
                       <span className="text-[13px] text-foreground-secondary line-clamp-1">
                         {app.jobs?.title ?? '—'}
@@ -87,25 +91,27 @@ export function CandidateTable({
                     </TableCell>
                   )}
 
-                  <TableCell>
-                    {app.processing_status === 'completed' && stats.total > 0 ? (
-                      <div className="flex items-center gap-2 text-xs tabular-nums whitespace-nowrap">
-                        <span className="text-status-matched-fg font-medium">
-                          {stats.matched} matched
-                        </span>
-                        <span className="text-foreground-tertiary">·</span>
-                        <span className="text-status-partial-fg font-medium">
-                          {stats.partial} partial
-                        </span>
-                        <span className="text-foreground-tertiary">·</span>
-                        <span className="text-status-missing-fg font-medium">
-                          {stats.missing} missing
-                        </span>
-                      </div>
-                    ) : (
-                      <ProcessingStatusBadge status={app.processing_status} />
-                    )}
-                  </TableCell>
+                  {!compact && (
+                    <TableCell>
+                      {app.processing_status === 'completed' && stats.total > 0 ? (
+                        <div className="flex items-center gap-2 text-xs tabular-nums whitespace-nowrap">
+                          <span className="text-status-matched-fg font-medium">
+                            {stats.matched} matched
+                          </span>
+                          <span className="text-foreground-tertiary">·</span>
+                          <span className="text-status-partial-fg font-medium">
+                            {stats.partial} partial
+                          </span>
+                          <span className="text-foreground-tertiary">·</span>
+                          <span className="text-status-missing-fg font-medium">
+                            {stats.missing} missing
+                          </span>
+                        </div>
+                      ) : (
+                        <ProcessingStatusBadge status={app.processing_status} />
+                      )}
+                    </TableCell>
+                  )}
 
                   <TableCell>
                     <MatchRing

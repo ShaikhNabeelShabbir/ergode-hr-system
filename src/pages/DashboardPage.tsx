@@ -133,7 +133,7 @@ export function DashboardPage() {
               }
             />
           ) : (
-            <CandidateTable applications={apps.slice(0, 6)} />
+            <CandidateTable applications={apps.slice(0, 6)} compact />
           )}
         </div>
 

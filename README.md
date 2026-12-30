@@ -133,8 +133,24 @@ supabase functions deploy screen-resume
 - [x] Zero private secrets in frontend code or repository
 - [x] Production TypeScript & Vite build verified (`0` errors)
 - [x] Live Vercel URL: https://ergode-hr-system.vercel.app
-- [ ] Git repository URL: _`<add GitHub repository URL>`_
-- [ ] Screenshots / screen-recording: _`<add link or screenshots>`_
+- [x] Git repository URL: https://github.com/ShaikhNabeelShabbir/ergode-hr-system
+- [x] Screenshots / screen-recording: Added in [`./screenshots/`](./screenshots/) (see [Screenshots](#screenshots) below)
+
+---
+
+## Screenshots
+
+| Overview Dashboard | Jobs Directory (Inline Status + Creator Attribution) |
+| --- | --- |
+| ![Overview Dashboard](./screenshots/01-overview-dashboard.png) | ![Jobs Directory](./screenshots/02-jobs-directory.png) |
+
+| Candidates Directory (Search, Filters & Uploader Attribution) | Job Detail (Skills & Empty State) |
+| --- | --- |
+| ![Candidates Directory](./screenshots/03-candidates-directory.png) | ![Job Detail](./screenshots/04-job-detail-inline-status.png) |
+
+| Candidate Review — Prompt-Injection Defense Banner | Candidate Review — Evidence Quotes & Signed PDF Preview |
+| --- | --- |
+| ![Prompt Injection Defense Banner](./screenshots/05-candidate-review-prompt-injection-flag.png) | ![Evidence Quotes and PDF Preview](./screenshots/06-candidate-review-evidence-and-pdf.png) |
 
 ---
 

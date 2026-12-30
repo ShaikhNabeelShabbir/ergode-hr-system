@@ -302,8 +302,15 @@ ergode-hr-system/
 │   └── favicon.svg                   # Minimal geometric Ergode Talent app icon
 │
 ├── sample-data/                      # Synthetic-only test assets (zero real candidate PII)
-│   └── resumes/
-│       └── alex-rivera-frontend.pdf  # Fictional text-based PDF resume for E2E & demo testing
+│   └── resumes/                      # Fictional PDFs (alex, priya, marcus, jordan)
+│
+├── screenshots/                      # Production UI screenshots referenced by README.md
+│   ├── 01-overview-dashboard.png     # KPI overview, recent apps & open roles snapshot
+│   ├── 02-jobs-directory.png         # Job cards with inline status & creator attribution
+│   ├── 03-candidates-directory.png   # Filterable candidate table with uploader attribution
+│   ├── 04-job-detail-inline-status.png # Job detail skills & empty state
+│   ├── 05-candidate-review-prompt-injection-flag.png # Amber prompt-injection warning banner
+│   └── 06-candidate-review-evidence-and-pdf.png      # Evidence quotes + signed PDF preview
 │
 ├── supabase/                         # Supabase backend config, SQL migrations & Edge Function
 │   ├── config.toml                   # Local/linked Supabase project & auth/function settings

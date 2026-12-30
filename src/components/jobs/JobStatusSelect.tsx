@@ -86,7 +86,6 @@ export function JobStatusSelect({ jobId, jobTitle, status, className }: JobStatu
             current.triggerClass,
           )}
         >
-          <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', current.dotClass)} />
           <SelectValue />
         </SelectTrigger>
         <SelectContent
