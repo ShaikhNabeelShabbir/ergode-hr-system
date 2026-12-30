@@ -1,6 +1,6 @@
 # Ergode Talent — AI-Powered Resume Screening & Recruitment Platform
 
-An Apple-minimalistic, human-in-the-loop recruitment workspace that helps HR teams manage job openings, upload PDF resumes securely, extract structured candidate details, compare skills against job requirements with verbatim resume evidence, and review readable evaluation summaries.
+A human-in-the-loop recruitment workspace that helps HR teams manage job openings, upload PDF resumes securely, extract structured candidate details, compare skills against job requirements with verbatim resume evidence, and review readable evaluation summaries.
 
 > **Decision Support Only:** This platform never automatically rejects, hires, or assigns final hiring rankings. Every AI output is clearly labeled as a suggestion backed by source quotes and can be edited or overridden by HR reviewers.
 
