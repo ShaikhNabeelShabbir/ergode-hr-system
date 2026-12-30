@@ -1,0 +1,47 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj
+4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+5 0 obj << /Length 1158 >> stream
+BT
+/F1 11 Tf
+50 750 Td
+15 TL
+/F1 16 Tf (PRIYA NAIR) Tj /F1 11 Tf
+T* (Frontend Developer | Remote \(Bengaluru, India\)) Tj
+T* (Email: priya.nair@example.com | Phone: +1 \(555\) 014-8821) Tj
+T* () Tj
+T* (SUMMARY) Tj
+T* (Frontend developer with 3 years of experience crafting responsive web interfaces) Tj
+T* (with React, JavaScript, and modern CSS frameworks.) Tj
+T* () Tj
+T* (TECHNICAL SKILLS) Tj
+T* (React, JavaScript, HTML5, CSS3, Bootstrap, Sass, REST APIs, Git, Figma, Jest) Tj
+T* () Tj
+T* (EXPERIENCE) Tj
+T* (UI Engineer - Cedar Commerce Labs \(2023 - Present\)) Tj
+T* (- Built interactive product catalog and checkout flows in React and JavaScript.) Tj
+T* (- Partnered with designers to convert Figma specs into responsive UI layouts.) Tj
+T* (- Wrote unit tests for critical cart calculations using Jest.) Tj
+T* (- Familiar with basic TypeScript annotations in shared utility modules.) Tj
+T* () Tj
+T* (Web Developer Intern - Clearway Media \(2022 - 2023\)) Tj
+T* (- Maintained marketing pages using semantic HTML, CSS, and Sass.) Tj
+T* () Tj
+T* (EDUCATION) Tj
+T* (B.Tech in Information Technology - Example Institute of Technology \(2018 - 2022\)) Tj
+ET
+endstream endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer << /Size 6 /Root 1 0 R >>
+startxref
+1521
+%%EOF
