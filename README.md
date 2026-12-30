@@ -92,6 +92,7 @@ Execute **[`supabase/setup_all.sql`](./supabase/setup_all.sql)** in the Supabase
 1. `0001_initial_schema.sql` — tables, constraints, indexes, `updated_at` triggers
 2. `0002_rls_and_storage.sql` — shared-workspace RLS policies + private `resumes` bucket (PDF only, max 10 MB)
 3. `0003_auth_profile_trigger.sql` — auto-creates `profiles` row on signup
+4. `0004_security_hardening.sql` — role-lock trigger on `profiles`, immutable actor-bound `audit_events`, admin-only `security_events`, distributed `rate_limits` + `check_rate_limit()` RPC, `.pdf` storage extension guard, and `prompt_injection_*` columns
 
 ### 3. Deploy Edge Function & Secrets
 
@@ -115,10 +116,11 @@ supabase functions deploy screen-resume
 ## Verification & Synthetic Test Data
 
 - **Synthetic resume included:** `sample-data/resumes/alex-rivera-frontend.pdf` (100% fictional candidate data).
-- **Build verification:** `npm run build` (`tsc -b && vite build`) passes cleanly in **1.83s** with **0 errors and 0 warnings**.
-- **Live E2E backend verification:** Tested against live Supabase (`yvwewcvinbqdevixyhzk`): anonymous RLS blocking, public signup + profile trigger, job/skills creation, private Storage upload + signed URL (`HTTP 200`), live `screen-resume` Edge Function (`unpdf` + OpenRouter `openai/gpt-4o-mini`), verbatim quote extraction, deterministic scoring (`87.5%` → `93.8%` on manual override), profile verification, status changes, HR notes, and audit events.
-- **Secret audit:** Verified zero backend keys (`OPENROUTER_API_KEY`, service role keys) exist in `src/`, `dist/`, or docs.
-- **Security hardening:** `vercel.json` sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and `X-XSS-Protection`; `screen-resume` Edge Function restricts CORS strictly to `https://ergode-hr-system.vercel.app` and local dev (`http://localhost:5173`).
+- **Build verification:** `npm run build` (`tsc -b && vite build`) passes cleanly in **1.88s** with **0 errors and 0 warnings**.
+- **Automated security tests:** `node --test tests/security.test.mjs` passes **8/8** (PDF magic bytes, active PDF token blocking, path traversal, open-redirect bypasses, all 4 prompt-injection attack patterns, clean-resume check, delimiter escaping, quote grounding).
+- **Live E2E & security verification:** Verified against Supabase (`yvwewcvinbqdevixyhzk`) and `https://ergode-hr-system.vercel.app`: anonymous RLS blocking, profile role-lock trigger, immutable `audit_events`, revoked `check_rate_limit()` RPC, hidden `rate_limits`/`security_events`, strict CORS (`403` on untrusted origin), spoofed HTML-as-PDF (`422`), oversized/SQLi/extra-field (`413`/`400`), live `screen-resume` Edge Function (`unpdf` + OpenRouter `openai/gpt-4o-mini`), live adversarial prompt-injection PDF (`prompt_injection_flagged=true`, `match_percentage=0%`, zero leaked prompt/keys/other candidate), deterministic scoring (`87.5%` → `93.8%` on manual override), and private signed PDF URL (`HTTP 200`).
+- **Secret audit:** Verified zero backend keys (`OPENROUTER_API_KEY`, service role keys) exist in `src/`, `dist/`, `tests/`, or docs.
+- **Security hardening:** `vercel.json` sets `Content-Security-Policy` (blocking direct browser calls to `openrouter.ai`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and `X-XSS-Protection`; `screen-resume` Edge Function restricts CORS strictly to `https://ergode-hr-system.vercel.app` and local dev (`http://localhost:5173`).
 
 ---
 

@@ -43,7 +43,8 @@ flowchart LR
   - `src/components/layout/{AppShell,SidebarNav,PageHeader,AuthGuard}.tsx` (fixed left sidebar on desktop, mobile drawer sheet below `lg`)
   - `src/components/shared/{EmptyState,ErrorBanner,StatusBadge,MatchRing,AiNoticeBanner,ConfirmDialog}.tsx`
   - Placeholder routes in `src/App.tsx` so navigation is verifiable immediately
-- **Verification:** `npm run build` passes cleanly; responsive shell matches `design.md` across mobile, tablet, and desktop in both Light and Dark modes.
+  - **Error Handling & Security UI:** React `ErrorBoundary`, non-rejecting prompt-injection warning banner, magic-byte PDF check, safe redirect sanitizer, and consistent success/warning/error toasts.
+  - **Verification:** `npm run build` passes cleanly; `node --test tests/security.test.mjs` passes **8/8**; responsive shell matches `design.md` across mobile, tablet, and desktop in Light, Dark, and System modes.
 
 ---
 
@@ -140,14 +141,16 @@ flowchart LR
 
 ---
 
-### Phase 9 — Synthetic Seed Data, QA, Deployment & Submission Package *(In Progress)*
+### Phase 9 — Synthetic Seed Data, Security Hardening, QA & Deployment *(Completed)*
 - **Completed:**
   - `sample-data/resumes/alex-rivera-frontend.pdf` (synthetic text-based resume, zero real PII)
-  - Live backend E2E integration test passed against Supabase (`yvwewcvinbqdevixyhzk`): RLS blocking, signup + profile trigger, job creation, private PDF upload + signed URL, live `screen-resume` Edge Function + OpenRouter (`openai/gpt-4o-mini`), deterministic scoring (`87.5%` → `93.8%` after human override), manual profile edit, status update, HR notes, and audit trail
-  - Responsive overlap/polish pass: `244px` sidebar with roomy `ThemeToggle`, non-overlapping `LoginPage` header, drawer `pr-12` clearance, tablet/mobile-friendly `CandidateFilters` & `StatusControl`, layout-matched `PageSkeletons.tsx`, and `React.lazy` route code splitting + vendor chunks
+  - Security hardening migration `0004_security_hardening.sql` applied live in Supabase (role-lock trigger, immutable `audit_events`, `security_events`, distributed `rate_limits` + `check_rate_limit()` RPC, PDF extension enforcement, `prompt_injection_flagged` columns)
+  - Backend AI/PDF hardening (`promptInjection.ts`, magic-byte `%PDF-` + active-token + page-limit checks, `.strict()` bounded Zod schemas, strict CORS allowlist, 4 KB body cap, concurrency lock `409`, jittered backoff retry)
+  - Frontend hardening (`ErrorBoundary.tsx`, CSP + security headers in `vercel.json`, client magic-byte check, `sanitizeRedirectPath()`, prompt-injection review banner, consistent auth/action/error toasts)
+  - Automated security test suite (`tests/security.test.mjs`, **8/8 PASS**) + live adversarial prompt-injection PDF verification (`prompt_injection_flagged=true`, `match=0%`, zero leaks)
+  - Live deployment verified on `https://ergode-hr-system.vercel.app`
 - **Remaining:**
-  - Visually inspect Light/Dark/System modes & mobile layout and capture screenshots/recording for submission
-  - Push to GitHub and deploy frontend to Vercel, then paste live URLs into `README.md`
+  - Capture screenshots / short screen-recording and add Git repo URL to `README.md` for final submission
 
 ---
 

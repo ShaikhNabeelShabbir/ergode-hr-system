@@ -259,6 +259,8 @@ All functions live under `supabase/functions/`, verify the caller's `Authorizati
 ## 6. Security & Privacy Architecture
 
 - **Zero Client Secrets:** Only `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (or legacy `VITE_SUPABASE_ANON_KEY`) exist in the frontend bundle. `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, and `SUPABASE_SERVICE_ROLE_KEY` exist **exclusively** as Supabase Edge Function secrets.
+- **Hardening Layer (`0004_security_hardening.sql`):** Profile `role` escalation lock trigger, immutable actor-bound `audit_events`, admin-only `security_events` table, atomic DB-backed `check_rate_limit()` RPC (`service_role` only), `.pdf` storage extension check, and `applications.prompt_injection_*` columns.
+- **Vercel Headers (`vercel.json`):** Strict `Content-Security-Policy` (blocks direct `openrouter.ai` browser calls via `connect-src`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, and `X-XSS-Protection`.
 - **Vite + React Router Lazy Splitting:** Route pages load via `React.lazy` + `Suspense` with layout-matched skeletons (`PageSkeletons.tsx`) and vendor `manualChunks` (`react-vendor`, `supabase-vendor`, `ui-vendor`) for fast initial loads.
 - **Row-Level Security (RLS):** Enabled on **every** table and Storage bucket. Anonymous (`anon`) requests are denied everywhere. All authenticated HR users share one common workspace (`auth.role() = 'authenticated'`), with public self-signup enabled so challenge reviewers can register accounts immediately.
 - **Private Resume Storage:** Never public URLs. Short-lived signed URLs generated only for authenticated HR users.
@@ -304,22 +306,29 @@ ergode-hr-system/
 │
 ├── supabase/                         # Supabase backend config, SQL migrations & Edge Function
 │   ├── config.toml                   # Local/linked Supabase project & auth/function settings
-│   ├── setup_all.sql                 # Combined SQL script (0001 + 0002 + 0003) for SQL Editor
+│   ├── setup_all.sql                 # Combined SQL script (0001–0004) for SQL Editor
 │   ├── migrations/                   # Versioned Postgres schema & RLS migration files
 │   │   ├── 0001_initial_schema.sql   # Tables, checks, indexes, and updated_at triggers
 │   │   ├── 0002_rls_and_storage.sql  # Shared-workspace RLS policies & private `resumes` bucket
-│   │   └── 0003_auth_profile_trigger.sql # Auto-creates `public.profiles` row on user signup
+│   │   ├── 0003_auth_profile_trigger.sql # Auto-creates `public.profiles` row on user signup
+│   │   └── 0004_security_hardening.sql   # Role-lock trigger, immutable audit_events, security_events,
+│   │                                     # distributed rate_limits + check_rate_limit() RPC & PDF check
 │   └── functions/                    # Serverless Deno functions (private secrets live here only)
 │       ├── _shared/                  # Reusable backend utilities imported by Edge Functions
-│       │   ├── cors.ts               # CORS headers, preflight handler & JSON response helper
+│       │   ├── cors.ts               # Strict origin-allowlist CORS (no wildcard `*` in prod)
 │       │   ├── auth.ts               # JWT verification & authenticated/admin client factory
-│       │   ├── openrouter.ts         # OpenRouter API client, timeout, retry & error hygiene
+│       │   ├── openrouter.ts         # OpenRouter client, max_tokens, timeout & backoff retry
 │       │   ├── prompts.ts            # Prompt-injection-safe screening prompt & JSON template
-│       │   ├── schemas.ts            # Zod schemas validating requests & LLM JSON outputs
-│       │   ├── pdf.ts                # Server-side PDF text extraction (`unpdf`) + empty guard
+│       │   ├── promptInjection.ts    # Instruction-like pattern detector, delimiter escaping & quote check
+│       │   ├── schemas.ts            # Bounded `.strict()` Zod schemas validating requests & LLM JSON
+│       │   ├── pdf.ts                # Magic-byte (%PDF-), active-token, page-limit & `unpdf` extractor
 │       │   └── scoring.ts            # Deterministic weighted skill-match % calculation
 │       └── screen-resume/
-│           └── index.ts              # Main pipeline: PDF -> OpenRouter -> Zod -> Postgres
+│           └── index.ts              # Hardened pipeline: CORS -> JWT -> Rate Limit -> PDF -> AI -> DB
+│
+├── tests/                            # Automated security & regression test suite
+│   └── security.test.mjs             # Tests magic bytes, active PDF tokens, traversal, redirects,
+│                                     # prompt-injection rules, delimiter escaping & quote grounding
 │
 └── src/                              # React 18 + TypeScript frontend source
     ├── main.tsx                      # React root mount + Theme/Query/Auth/Tooltip/Toaster providers
@@ -381,6 +390,7 @@ ergode-hr-system/
     │   │   ├── ConfirmDialog.tsx     # Standard confirmation dialog for destructive actions
     │   │   ├── EmptyState.tsx        # Consistent zero-data state with icon & CTA
     │   │   ├── ErrorBanner.tsx       # Plain-language error display with optional Retry button
+    │   │   ├── ErrorBoundary.tsx     # Top-level crash recovery UI (prevents raw stack leaks)
     │   │   ├── MatchRing.tsx         # Deterministic SVG ring indicator + formula tooltip
     │   │   ├── PageSkeletons.tsx     # Layout-matched shimmer skeletons for every route
     │   │   ├── StatusBadge.tsx       # Unified job, application & processing status badges

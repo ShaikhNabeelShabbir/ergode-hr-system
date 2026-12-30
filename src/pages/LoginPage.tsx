@@ -12,6 +12,11 @@ import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { BrandMark } from '@/components/layout/SidebarNav';
 
+// ---------------------------------------------------------------------------
+// Login & Registration Screen (Shared HR Workspace)
+// Supports public self-signup & sign-in, sanitizes post-login redirect paths
+// to defeat open-redirect attacks, and surfaces consistent toast feedback.
+// ---------------------------------------------------------------------------
 export function LoginPage() {
   const { session, configured, signIn, signUp } = useAuth();
   const navigate = useNavigate();
