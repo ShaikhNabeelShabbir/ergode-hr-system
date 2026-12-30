@@ -11,9 +11,16 @@ import type {
   SkillPriority,
 } from '@/types/database';
 
+export interface CreatorProfile {
+  id: string;
+  full_name: string | null;
+  email: string | null;
+}
+
 export interface JobWithMeta extends Job {
   job_skills: JobSkill[];
   application_count: number;
+  creator?: CreatorProfile | null;
 }
 
 export interface SkillMatchWithSkill extends SkillMatch {
@@ -24,12 +31,14 @@ export interface ApplicationListItem extends Application {
   candidates: Candidate;
   jobs: Pick<Job, 'id' | 'title' | 'department' | 'location' | 'status' | 'required_weight' | 'preferred_weight'>;
   skill_matches: Pick<SkillMatch, 'id' | 'status' | 'source'>[];
+  uploader?: CreatorProfile | null;
 }
 
 export interface ApplicationDetail extends Application {
   candidates: Candidate;
   jobs: Job & { job_skills: JobSkill[] };
   skill_matches: SkillMatchWithSkill[];
+  uploader?: CreatorProfile | null;
   audit_events: (AuditEvent & { profiles?: { full_name: string | null; email: string | null } | null })[];
 }
 

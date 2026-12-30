@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import { MapPin, Users, Briefcase, Clock } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { JobStatusBadge } from '@/components/shared/StatusBadge';
+import { JobStatusSelect } from '@/components/jobs/JobStatusSelect';
+import { AttributionBadge } from '@/components/shared/AttributionBadge';
 import type { JobWithMeta } from '@/types/domain';
 
 const EMP_LABEL: Record<string, string> = {
@@ -44,28 +45,36 @@ export function JobCard({ job }: { job: JobWithMeta }) {
                 </span>
               </div>
             </div>
-            <JobStatusBadge status={job.status} />
+            <JobStatusSelect jobId={job.id} jobTitle={job.title} status={job.status} />
           </div>
 
           <p className="line-clamp-2 text-[13px] leading-5 text-foreground-secondary">
             {job.description}
           </p>
 
-          <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge variant="outline">
-                <span className="tabular-nums">{requiredCount}</span> required
-              </Badge>
-              {preferredCount > 0 && (
-                <Badge variant="secondary">
-                  <span className="tabular-nums">{preferredCount}</span> preferred
+          <div className="mt-auto space-y-3 border-t border-border pt-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Badge variant="outline">
+                  <span className="tabular-nums">{requiredCount}</span> required
                 </Badge>
-              )}
+                {preferredCount > 0 && (
+                  <Badge variant="secondary">
+                    <span className="tabular-nums">{preferredCount}</span> preferred
+                  </Badge>
+                )}
+              </div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground-secondary tabular-nums">
+                <Users className="h-3.5 w-3.5 text-foreground-tertiary" strokeWidth={1.75} />
+                {job.application_count} {job.application_count === 1 ? 'applicant' : 'applicants'}
+              </span>
             </div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground-secondary tabular-nums">
-              <Users className="h-3.5 w-3.5 text-foreground-tertiary" strokeWidth={1.75} />
-              {job.application_count} {job.application_count === 1 ? 'applicant' : 'applicants'}
-            </span>
+
+            <AttributionBadge
+              label="Created by"
+              person={job.creator}
+              timestamp={job.created_at}
+            />
           </div>
         </CardContent>
       </Card>

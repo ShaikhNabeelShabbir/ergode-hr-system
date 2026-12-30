@@ -15,7 +15,8 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { JobStatusBadge } from '@/components/shared/StatusBadge';
+import { JobStatusSelect } from '@/components/jobs/JobStatusSelect';
+import { AttributionBadge } from '@/components/shared/AttributionBadge';
 import { CandidateTable } from '@/components/candidates/CandidateTable';
 import { JobFormDialog } from '@/components/jobs/JobFormDialog';
 import { ResumeUploadDialog } from '@/components/candidates/ResumeUploadDialog';
@@ -179,7 +180,7 @@ export function DashboardPage() {
                     to={`/jobs/${job.id}`}
                     className="flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-surface-subtle"
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 space-y-0.5">
                       <p className="truncate text-[13.5px] font-medium text-foreground">
                         {job.title}
                       </p>
@@ -188,8 +189,13 @@ export function DashboardPage() {
                         {job.application_count === 1 ? 'applicant' : 'applicants'} ·{' '}
                         {job.job_skills.length} skills
                       </p>
+                      <AttributionBadge
+                        label="Created by"
+                        person={job.creator}
+                        timestamp={job.created_at}
+                      />
                     </div>
-                    <JobStatusBadge status={job.status} />
+                    <JobStatusSelect jobId={job.id} jobTitle={job.title} status={job.status} />
                   </Link>
                 ))}
               </CardContent>

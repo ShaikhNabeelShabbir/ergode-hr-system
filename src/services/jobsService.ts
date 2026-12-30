@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { JobFormInput, JobWithMeta } from '@/types/domain';
-import type { Job, JobSkill } from '@/types/database';
+import type { Job, JobSkill, JobStatus } from '@/types/database';
 
 function normalizeSkill(name: string): string {
   return name.trim().toLowerCase();
@@ -19,7 +19,8 @@ export async function listJobs(): Promise<JobWithMeta[]> {
       `
       *,
       job_skills (*),
-      applications (id)
+      applications (id),
+      creator:profiles!jobs_created_by_fkey (id, full_name, email)
     `,
     )
     .order('created_at', { ascending: false });
@@ -47,7 +48,8 @@ export async function getJobById(jobId: string): Promise<JobWithMeta> {
       `
       *,
       job_skills (*),
-      applications (id)
+      applications (id),
+      creator:profiles!jobs_created_by_fkey (id, full_name, email)
     `,
     )
     .eq('id', jobId)
@@ -187,6 +189,15 @@ export async function updateJob(jobId: string, input: JobFormInput): Promise<Job
   }
 
   return getJobById(jobId);
+}
+
+/** Updates only the status of a job opening (inline change without full edit dialog). */
+export async function updateJobStatus(jobId: string, status: JobStatus): Promise<void> {
+  const { error } = await supabase
+    .from('jobs')
+    .update({ status })
+    .eq('id', jobId);
+  if (error) throw new Error(error.message);
 }
 
 export async function deleteJob(jobId: string): Promise<void> {

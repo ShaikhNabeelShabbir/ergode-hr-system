@@ -14,7 +14,8 @@ import { toast } from 'sonner';
 import { useDeleteJob, useJob } from '@/hooks/useJobs';
 import { useApplications } from '@/hooks/useApplications';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { JobStatusBadge } from '@/components/shared/StatusBadge';
+import { JobStatusSelect } from '@/components/jobs/JobStatusSelect';
+import { AttributionBadge } from '@/components/shared/AttributionBadge';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorBanner } from '@/components/shared/ErrorBanner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
@@ -108,7 +109,7 @@ export function JobDetailPage() {
       />
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-foreground-secondary">
-        <JobStatusBadge status={job.status} />
+        <JobStatusSelect jobId={job.id} jobTitle={job.title} status={job.status} />
         {job.department && (
           <span className="inline-flex items-center gap-1.5">
             <Briefcase className="h-4 w-4 text-foreground-tertiary" strokeWidth={1.75} />
@@ -125,6 +126,11 @@ export function JobDetailPage() {
           <Clock className="h-4 w-4 text-foreground-tertiary" strokeWidth={1.75} />
           {job.min_experience_years}+ years min experience
         </span>
+        <AttributionBadge
+          label="Created by"
+          person={job.creator}
+          timestamp={job.created_at}
+        />
       </div>
 
       <Card>

@@ -387,6 +387,7 @@ ergode-hr-system/
     │   │
     │   ├── shared/                   # Cross-feature reusable UI patterns
     │   │   ├── AiNoticeBanner.tsx    # "Decision support only" reminder strip
+    │   │   ├── AttributionBadge.tsx  # "Created by / Uploaded by" shared-workspace HR marker
     │   │   ├── ConfirmDialog.tsx     # Standard confirmation dialog for destructive actions
     │   │   ├── EmptyState.tsx        # Consistent zero-data state with icon & CTA
     │   │   ├── ErrorBanner.tsx       # Plain-language error display with optional Retry button
@@ -397,8 +398,9 @@ ergode-hr-system/
     │   │   └── ThemeToggle.tsx       # Light / Dark / System segmented theme switcher
     │   │
     │   ├── jobs/                     # Job opening feature components
-    │   │   ├── JobCard.tsx           # Job overview card (skills counts & applicant count)
-    │   │   └── JobFormDialog.tsx     # Create/edit job modal with required & preferred skill tags
+    │   │   ├── JobCard.tsx           # Job overview card (skills, count, creator & inline status)
+    │   │   ├── JobFormDialog.tsx     # Create/edit job modal with required & preferred skill tags
+    │   │   └── JobStatusSelect.tsx   # Inline Open / Paused / Closed dropdown (no edit dialog)
     │   │
     │   ├── candidates/               # Candidate directory & upload components
     │   │   ├── CandidateFilters.tsx  # Responsive search bar + job, skill & status filters

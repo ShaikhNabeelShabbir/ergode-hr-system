@@ -15,6 +15,7 @@ import {
   ProcessingStatusBadge,
 } from '@/components/shared/StatusBadge';
 import { MatchRing } from '@/components/shared/MatchRing';
+import { AttributionBadge } from '@/components/shared/AttributionBadge';
 import { formatRelativeDate, getInitials } from '@/lib/utils';
 import type { ApplicationListItem } from '@/types/domain';
 
@@ -62,13 +63,18 @@ export function CandidateTable({
                       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-foreground-secondary">
                         {getInitials(name)}
                       </div>
-                      <div className="min-w-0">
+                      <div className="min-w-0 space-y-0.5">
                         <p className="truncate text-[13.5px] font-medium text-foreground group-hover:text-primary transition-colors">
                           {name}
                         </p>
                         <p className="truncate text-xs text-foreground-tertiary">
                           {app.candidates?.email || app.candidates?.current_title || formatRelativeDate(app.created_at)}
                         </p>
+                        <AttributionBadge
+                          label="Uploaded by"
+                          person={app.uploader}
+                          timestamp={app.created_at}
+                        />
                       </div>
                     </Link>
                   </TableCell>
@@ -205,6 +211,14 @@ export function CandidateTable({
                     </span>
                   </p>
                 )}
+
+                <div className="mt-2.5 border-t border-border pt-2">
+                  <AttributionBadge
+                    label="Uploaded by"
+                    person={app.uploader}
+                    timestamp={app.created_at}
+                  />
+                </div>
               </Card>
             </Link>
           );

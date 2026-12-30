@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AiNoticeBanner } from '@/components/shared/AiNoticeBanner';
 import { ErrorBanner } from '@/components/shared/ErrorBanner';
 import { MatchRing } from '@/components/shared/MatchRing';
+import { AttributionBadge } from '@/components/shared/AttributionBadge';
 import { ProcessingStatusBadge } from '@/components/shared/StatusBadge';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { ProfileSummaryCard } from '@/components/review/ProfileSummaryCard';
@@ -154,10 +155,15 @@ export function CandidateDetailPage() {
             <h1 className="truncate text-xl font-semibold tracking-[-0.02em] text-foreground sm:text-2xl">
               {candidateName}
             </h1>
-            <div className="flex flex-wrap items-center gap-2 text-[13px] text-foreground-secondary">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-foreground-secondary">
               <Link to={`/jobs/${app.job_id}`} className="hover:text-primary hover:underline">
                 {app.jobs.title}
               </Link>
+              <AttributionBadge
+                label="Uploaded by"
+                person={app.uploader}
+                timestamp={app.created_at}
+              />
               {app.processing_status !== 'completed' && (
                 <ProcessingStatusBadge status={app.processing_status} />
               )}

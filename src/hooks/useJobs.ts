@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createJob, deleteJob, getJobById, listJobs, updateJob } from '@/services/jobsService';
+import { createJob, deleteJob, getJobById, listJobs, updateJob, updateJobStatus } from '@/services/jobsService';
 import { useAuth } from '@/hooks/useAuth';
 import type { JobFormInput } from '@/types/domain';
+import type { JobStatus } from '@/types/database';
 
 export const JOBS_KEY = ['jobs'] as const;
 
@@ -45,6 +46,19 @@ export function useUpdateJob() {
     onSuccess: (updated) => {
       void qc.invalidateQueries({ queryKey: JOBS_KEY });
       void qc.invalidateQueries({ queryKey: [...JOBS_KEY, updated.id] });
+      void qc.invalidateQueries({ queryKey: ['applications'] });
+    },
+  });
+}
+
+export function useUpdateJobStatus() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ jobId, status }: { jobId: string; status: JobStatus }) =>
+      updateJobStatus(jobId, status),
+    onSuccess: (_res, { jobId }) => {
+      void qc.invalidateQueries({ queryKey: JOBS_KEY });
+      void qc.invalidateQueries({ queryKey: [...JOBS_KEY, jobId] });
       void qc.invalidateQueries({ queryKey: ['applications'] });
     },
   });

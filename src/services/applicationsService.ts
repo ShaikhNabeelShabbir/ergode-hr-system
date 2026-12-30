@@ -26,7 +26,8 @@ export async function listApplications(
       *,
       candidates (*),
       jobs (id, title, department, location, status, required_weight, preferred_weight),
-      skill_matches (id, status, source)
+      skill_matches (id, status, source),
+      uploader:profiles!applications_created_by_fkey (id, full_name, email)
     `,
     )
     .order('created_at', { ascending: false });
@@ -91,6 +92,7 @@ export async function getApplicationDetail(applicationId: string): Promise<Appli
         *,
         job_skills (*)
       ),
+      uploader:profiles!applications_created_by_fkey (id, full_name, email),
       audit_events (
         *,
         profiles (full_name, email)
