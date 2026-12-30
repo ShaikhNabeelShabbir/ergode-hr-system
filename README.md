@@ -93,6 +93,7 @@ Execute **[`supabase/setup_all.sql`](./supabase/setup_all.sql)** in the Supabase
 2. `0002_rls_and_storage.sql` — shared-workspace RLS policies + private `resumes` bucket (PDF only, max 10 MB)
 3. `0003_auth_profile_trigger.sql` — auto-creates `profiles` row on signup
 4. `0004_security_hardening.sql` — role-lock trigger on `profiles`, immutable actor-bound `audit_events`, admin-only `security_events`, distributed `rate_limits` + `check_rate_limit()` RPC, `.pdf` storage extension guard, and `prompt_injection_*` columns
+5. `0005_api_idempotency.sql` — atomic `idempotency_keys` table + `claim_idempotency_key` / `complete_idempotency_key` RPCs + pagination/sorting indexes
 
 ### 3. Deploy Edge Function & Secrets
 
@@ -140,6 +141,7 @@ supabase functions deploy screen-resume
 ## Documentation
 
 - [`architecture.md`](./architecture.md) — system flow, DB schema, Edge Function contract, security model, and exact folder-by-folder map
+- [`openapi.yaml`](./openapi.yaml) — OpenAPI 3.1 specification for the versioned `/api/v1` REST API
 - [`design.md`](./design.md) — Apple-inspired Light/Dark/System design tokens, component consistency policy, and responsive specs
 - [`plan.md`](./plan.md) — incremental build phases, PRD traceability matrix, test matrix, and submission checklist
 

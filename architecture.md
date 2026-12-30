@@ -279,6 +279,7 @@ ergode-hr-system/
 ├── Vibe_Coder_Challenge_6_AI-Powered_Resume_Screening_Recruitment_Platform.docx.md
 │                                     # Original challenge PRD (reference only)
 ├── architecture.md                   # This file: flows, schema, security & exact folder map
+├── openapi.yaml                      # Complete OpenAPI 3.1 specification for /api/v1 REST API
 ├── plan.md                           # Incremental build phases, status & submission checklist
 ├── design.md                         # Apple-inspired Light/Dark/System design system spec
 ├── README.md                         # Setup, env vars, DB setup, deployment & AI tools used
@@ -313,18 +314,31 @@ ergode-hr-system/
 │   │   ├── 0003_auth_profile_trigger.sql # Auto-creates `public.profiles` row on user signup
 │   │   └── 0004_security_hardening.sql   # Role-lock trigger, immutable audit_events, security_events,
 │   │                                     # distributed rate_limits + check_rate_limit() RPC & PDF check
+│   │   └── 0005_api_idempotency.sql      # Concurrency-safe idempotency_keys + claim/complete RPCs
 │   └── functions/                    # Serverless Deno functions (private secrets live here only)
 │       ├── _shared/                  # Reusable backend utilities imported by Edge Functions
-│       │   ├── cors.ts               # Strict origin-allowlist CORS (no wildcard `*` in prod)
+│       │   ├── cors.ts               # Strict origin-allowlist CORS (exposes RateLimit/Request-Id)
 │       │   ├── auth.ts               # JWT verification & authenticated/admin client factory
+│       │   ├── response.ts           # Standardized { success, message, data, pagination, meta }
+│       │   ├── pagination.ts         # DB-level page/limit parser, allowlisted sort & safe search
+│       │   ├── rateLimit.ts          # Distributed rate limiter returning RateLimit-* & Retry-After
+│       │   ├── idempotency.ts        # Atomic SHA-256 bound Idempotency-Key claim/replay helper
+│       │   ├── screeningService.ts   # Shared screening pipeline (reused by /v1 & legacy shim)
 │       │   ├── openrouter.ts         # OpenRouter client, max_tokens, timeout & backoff retry
 │       │   ├── prompts.ts            # Prompt-injection-safe screening prompt & JSON template
 │       │   ├── promptInjection.ts    # Instruction-like pattern detector, delimiter escaping & quote check
 │       │   ├── schemas.ts            # Bounded `.strict()` Zod schemas validating requests & LLM JSON
 │       │   ├── pdf.ts                # Magic-byte (%PDF-), active-token, page-limit & `unpdf` extractor
 │       │   └── scoring.ts            # Deterministic weighted skill-match % calculation
+│       ├── api/                      # Versioned REST API Gateway (`/functions/v1/api/v1/...`)
+│       │   ├── index.ts              # Router, auth, rate-limit, body-cap & error middleware
+│       │   ├── validators.ts         # Strict Zod request schemas for jobs, candidates, applications
+│       │   └── handlers/
+│       │       ├── jobs.ts           # GET/POST /v1/jobs, GET/PATCH/DELETE /v1/jobs/:id
+│       │       ├── candidates.ts     # GET /v1/candidates, GET/PATCH /v1/candidates/:id
+│       │       └── applications.ts   # Applications, screenings, overrides & audit-events
 │       └── screen-resume/
-│           └── index.ts              # Hardened pipeline: CORS -> JWT -> Rate Limit -> PDF -> AI -> DB
+│           └── index.ts              # Deprecated shim (`Deprecation: true`) calling screeningService
 │
 ├── tests/                            # Automated security & regression test suite
 │   └── security.test.mjs             # Tests magic bytes, active PDF tokens, traversal, redirects,
@@ -358,7 +372,8 @@ ergode-hr-system/
     │   ├── jobsService.ts            # CRUD for `jobs` + non-destructive diff sync for `job_skills`
     │   ├── resumesService.ts         # Private Storage PDF upload & short-lived signed URL generator
     │   ├── applicationsService.ts    # Filtered queries, overrides, recalculation & audit logging
-    │   └── aiService.ts              # Authenticated invokes to `screen-resume` (never OpenRouter)
+    │   ├── apiClient.ts              # Typed HTTP client for `/api/v1` with Idempotency-Key support
+    │   └── aiService.ts              # Calls `POST /api/v1/applications/:id/screenings`
     │
     ├── components/                   # Reusable, consistent UI building blocks
     │   ├── ui/                       # shadcn/ui primitives (single source of truth for styling)

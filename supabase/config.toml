@@ -34,3 +34,7 @@ file_size_limit = "10MiB"
 
 [functions.screen-resume]
 verify_jwt = true
+
+[functions.api]
+# Public GET /v1/health stays open; all other routes strictly verify Bearer JWT in code.
+verify_jwt = false
